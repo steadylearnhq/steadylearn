@@ -15,6 +15,7 @@ import { enroll } from '../../lib/enrollments'
 import { lessonHref } from '../../lib/lessons'
 import type { MyCourse } from '../../lib/myCourses'
 import { track } from '../../lib/statsig'
+import { streak } from '../../lib/streak'
 import { animalVars, subject } from '../../lib/subject'
 import { usePageTitle } from '../../lib/title'
 import { homeOf, loadHome, streakWeek, type Home, type NextStep } from './home'
@@ -81,7 +82,7 @@ export default function Dashboard() {
               <div class={styles.top}>
                 <Next step={h().next} />
                 <div class={styles.stats}>
-                  <Streak days={h().streak} open={h().open} />
+                  <Streak days={streak() ?? 0} open={h().open} />
                   <Calibration score={h().calibration} />
                 </div>
               </div>

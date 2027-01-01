@@ -26,27 +26,26 @@ export type Home = {
   picks: Course[]
   /** Courses they haven't started that need a subscription; 0 with one, or while that isn't known. */
   locked: number
-  /** Days in a row, 0 without a streak. */
-  streak: number
   /** Right answers out of 10 when sure, 0 without a score. */
   calibration: number
 }
 
-export type HomeData = { catalog: Catalog; mine: MyCourse[]; streak: number }
+export type HomeData = { catalog: Catalog; mine: MyCourse[] }
 
 /**
  * Loads what the page is worked out from. Billing is waited for, so the page
  * doesn't rearrange itself once it's known what the member may take, but it
- * may fail: nothing shows locked then, and the API has the last word.
+ * may fail: nothing shows locked then, and the API has the last word. The
+ * streak is waited for too, and read from `streak()`, as the header does.
  */
 export async function loadHome(): Promise<HomeData> {
-  const [catalog, mine, streak] = await Promise.all([
+  const [catalog, mine] = await Promise.all([
     fetchCatalog(),
     loadMyCourses(),
     loadStreak(),
     loadBilling().catch(() => undefined),
   ])
-  return { catalog, mine, streak }
+  return { catalog, mine }
 }
 
 const PICKS = 3
@@ -58,7 +57,7 @@ function pick(courses: Course[]): Course[] {
 }
 
 /** The page for a member with these courses. `entitled` is whether a subscription gives them access; undefined when that isn't known. */
-export function homeOf({ catalog, mine, streak }: HomeData, entitled: boolean | undefined): Home {
+export function homeOf({ catalog, mine }: HomeData, entitled: boolean | undefined): Home {
   const canTake = (c: Course) => c.isFree || entitled !== false
 
   // Most recently enrolled first, as `mine` is, but what they can go on with comes before what is locked.
@@ -88,7 +87,6 @@ export function homeOf({ catalog, mine, streak }: HomeData, entitled: boolean | 
     // Without a subscription these sit under "with a subscription", so a free course isn't among them.
     picks: pick(locked.length ? locked : unstarted.filter((c) => next.kind !== 'start' || c !== next.course)),
     locked: locked.length,
-    streak,
     calibration: mine.some((m) => m.enrollment.lessonsDone > 0) ? CALIBRATION : 0,
   }
 }
