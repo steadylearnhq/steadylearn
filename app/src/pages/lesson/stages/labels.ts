@@ -11,6 +11,9 @@ const name = (stage: LessonStage) => {
       return 'Answer'
     case 'review':
       return 'Review'
+    default:
+      // A kind the API adds before the app can draw it.
+      return 'Step'
   }
 }
 

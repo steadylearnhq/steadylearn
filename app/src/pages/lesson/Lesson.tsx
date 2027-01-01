@@ -160,7 +160,7 @@ export default function Lesson() {
               {/* Keyed, so moving between two stages of one kind starts the second afresh. */}
               <Show when={stage()} keyed>
                 {(s) => (
-                  <Switch>
+                  <Switch fallback={<Placeholder label="Nothing here yet" class={styles.empty} />}>
                     <Match when={s.kind === 'learn' && s}>{(learn) => <LearnStage stage={learn()} />}</Match>
                     <Match when={s.kind === 'interactive' && s}>{(lab) => <InteractiveStage stage={lab()} />}</Match>
                     <Match when={s.kind === 'questions' && s}>
