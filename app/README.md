@@ -19,8 +19,7 @@ npm run preview  # serve the production build
   (`animal.ts`), and how a subject is drawn (`subject.ts`)
 - `src/components/`: shared UI: header, footer, `Button`, `Switch`,
   `Segmented`, `Progress`, and the panel and tile surfaces in
-  `panel.module.css`. `Critter` and `ChoiceBet` belong to pages not yet
-  redesigned
+  `panel.module.css`. `Critter` belongs to pages not yet redesigned
 - `src/components/pixel/`: the pixel art. `AnimalArt` draws an animal,
   `CoursePicture` a course's picture, `PeekingCard` a card with an animal at
   its top edge, and `PixelArt` anything else in `art/`. Import only the `art/`

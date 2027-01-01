@@ -135,14 +135,12 @@ for Cognito auth. Paths in this section are relative to `app/`.
 - **The design** is the source of truth for public pages. Match its spacing
   and type sizes exactly, and keep its copy word for word.
 - **Full-width rules and bands** are pseudo-elements that bleed out with
-  `left: -100vw; right: -100vw` (see `.bleedRules` in
-  `src/pages/landing/shared.module.css`); the page itself never scrolls
-  sideways because the page frame (`.shell` in `src/index.css`) clips
-  `overflow-x`.
-- **Routes** are guarded in `src/App.tsx`: public marketing pages sit under
+  `left: -100vw; right: -100vw`; the page itself never scrolls sideways
+  because the page frame (`.shell` in `src/index.css`) clips `overflow-x`.
+- **Routes** are guarded in `src/App.tsx`: the landing page sits under
   `GuestOnly` (signed-in visitors go to `/dashboard`), members-only pages
-  under `RequireAuth`. Both render nothing until `authReady()`, so nothing
-  flashes before a redirect.
+  under `RequireAuth`, and the rest are open to everyone. Both guards render
+  nothing until `authReady()`, so nothing flashes before a redirect.
 - **Feature flags and experiments** are read only through `gate`, `config`
   and `experiment` in `src/lib/statsig.ts`, and analytics events are logged
   only through its `track`, never through `@statsig/js-client` directly: that
