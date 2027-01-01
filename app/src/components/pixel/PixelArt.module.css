@@ -1,0 +1,33 @@
+.art {
+  display: block;
+  flex: none;
+}
+
+/* Pink, the brand's own subject, where no subject is set. */
+.body {
+  fill: var(--sub-g, var(--dist-g));
+}
+
+.shade {
+  fill: var(--sub-s, var(--dist-s));
+}
+
+.mark {
+  fill: var(--sub-m, var(--dist-m));
+}
+
+.white {
+  fill: #fff;
+}
+
+.dark {
+  fill: var(--pen);
+}
+
+.dark.loose {
+  fill: var(--fg);
+}
+
+.ink {
+  fill: currentColor;
+}

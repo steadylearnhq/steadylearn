@@ -1,0 +1,10 @@
+.animal {
+  display: block;
+  flex: none;
+}
+
+.tile {
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--sub-bg);
+}
