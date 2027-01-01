@@ -1,5 +1,6 @@
 import { For, Show } from 'solid-js'
 import AnimalArt from '../../components/pixel/AnimalArt'
+import type { Course } from '../../data/catalog'
 import type { Enrollment } from '../../lib/enrollments'
 import { subject } from '../../lib/subject'
 import { folds, SHOWN, type Group } from './arrange'
@@ -10,6 +11,8 @@ import styles from './SubjectPanel.module.css'
 type SubjectPanelProps = {
   group: Group
   enrollmentOf: (courseId: string) => Enrollment | undefined
+  /** Whether a course should say that it's free. */
+  showFree: (course: Course) => boolean
   /** Keeps a long list behind "Show more". */
   folding: boolean
   open: boolean
@@ -33,7 +36,7 @@ export default function SubjectPanel(props: SubjectPanelProps) {
         <For each={shown()}>
           {(course) => (
             <li>
-              <CourseRow course={course} enrollment={props.enrollmentOf(course.id)} />
+              <CourseRow course={course} enrollment={props.enrollmentOf(course.id)} free={props.showFree(course)} />
             </li>
           )}
         </For>

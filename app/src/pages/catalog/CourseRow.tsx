@@ -6,8 +6,8 @@ import type { Enrollment } from '../../lib/enrollments'
 import CourseStatus from './CourseStatus'
 import styles from './CourseRow.module.css'
 
-/** A course on its subject's panel, whose colours it takes. */
-export default function CourseRow(props: { course: Course; enrollment?: Enrollment }) {
+/** A course on its subject's panel, whose colours it takes. `free` says that it is. */
+export default function CourseRow(props: { course: Course; enrollment?: Enrollment; free?: boolean }) {
   return (
     <A href={`/courses/${props.course.id}`} class={styles.row}>
       <CoursePicture course={props.course} size={40} class={styles.picture} />
@@ -15,6 +15,7 @@ export default function CourseRow(props: { course: Course; enrollment?: Enrollme
         <span class={styles.title}>{props.course.title}</span>
         <span class={styles.about}>
           {props.course.description} {formatLength(props.course.minutes).replace(' ', '\u00a0')}
+          {props.free && ',\u00a0free'}
         </span>
       </span>
       <Show when={props.enrollment}>

@@ -1,10 +1,11 @@
 import { Navigate, useSearchParams } from '@solidjs/router'
-import { createMemo, createResource, For, Match, Show, Switch } from 'solid-js'
+import { createEffect, createMemo, createResource, For, Match, Show, Switch } from 'solid-js'
 import Button from '../../components/Button'
 import Segmented from '../../components/Segmented'
 import { plural, type Course } from '../../data/catalog'
 import { useAccent } from '../../lib/accent'
 import { authReady, user } from '../../lib/auth'
+import { billing, loadBilling, subscribed } from '../../lib/billing'
 import { fetchCatalog } from '../../lib/catalog'
 import { followEnrollments } from '../../lib/follow'
 import { useMedia } from '../../lib/media'
@@ -37,6 +38,11 @@ export default function Catalog() {
 
   const enrollments = createMemo(() => new Map((user() && loaded()?.enrollments)?.map((e) => [e.courseId, e])))
   const enrollmentOf = (id: string) => enrollments().get(id)
+  // The free course says so to anyone without a subscription, and not before a member's plan is known.
+  createEffect(() => {
+    if (user()) void loadBilling().catch(() => {})
+  })
+  const showFree = (c: Course) => c.isFree && (!user() || (!!billing() && !subscribed()))
   const going = (c: Course) => (enrollmentOf(c.id)?.progress ?? 100) < 100
   const filters = useCatalogFilters(loaded, () => (user() ? (c) => enrollments().has(c.id) : undefined))
   // The header's wordmark takes the colour of the subject picked.
@@ -152,7 +158,7 @@ export default function Catalog() {
                   <For each={cards()}>
                     {(course, i) => (
                       <li classList={{ [styles.lead]: lead() && i() === 0 }}>
-                        <CourseCard course={course} enrollment={enrollmentOf(course.id)} lead={lead() && i() === 0} />
+                        <CourseCard course={course} enrollment={enrollmentOf(course.id)} free={showFree(course)} lead={lead() && i() === 0} />
                       </li>
                     )}
                   </For>
@@ -168,6 +174,7 @@ export default function Catalog() {
                             <SubjectPanel
                               group={group}
                               enrollmentOf={enrollmentOf}
+                              showFree={showFree}
                               folding={folding()}
                               open={isOpened(group.domain.id)}
                               onToggle={() => toggleOpened(group.domain.id)}
