@@ -12,6 +12,7 @@ import {
   type Payment,
   type Subscription,
 } from '../../lib/billing'
+import type { Rows } from './Account'
 
 /**
  * Which of the page's states a subscription puts the member in. A subscription
@@ -54,14 +55,14 @@ export const declinedPayments = (payments: Payment[] | null | undefined) => {
 const FAILURE = 'Billing is unavailable right now. Try again in a minute.'
 
 /**
- * The member's subscription and payments, and what they can do about them.
+ * The member's subscription and payments, and what they can do about them, one
+ * change at a time across the page (`rows.busy`).
  * `onChanged` is called once the subscription has changed, here or elsewhere,
  * with what was done when it was done here.
  */
-export function useSubscription(onChanged: (action?: BillingAction) => void) {
+export function useSubscription(rows: Rows, onChanged: (action?: BillingAction) => void) {
   const [failed, setFailed] = createSignal(false)
   const [paymentsFailed, setPaymentsFailed] = createSignal(false)
-  const [busy, setBusy] = createSignal<BillingAction | null>(null)
   const [failure, setFailure] = createSignal('')
 
   const subscription = () => billing()?.subscription ?? null
@@ -109,21 +110,21 @@ export function useSubscription(onChanged: (action?: BillingAction) => void) {
     leftForPortal = true
     const opening = openPortal()
     if (!opening) return
-    setBusy('portal')
+    rows.setBusy('portal')
     try {
       await opening
     } catch {
       leftForPortal = false
       setFailure(FAILURE)
     }
-    setBusy(null)
+    rows.setBusy(null)
   }
 
   const act = async (action: BillingAction) => {
-    if (busy()) return
+    if (rows.busy()) return
     if (action === 'portal') return toPortal()
     setFailure('')
-    setBusy(action)
+    rows.setBusy(action)
     let done: BillingAction | undefined
     try {
       await (action === 'cancel' ? cancelSubscription() : resumeSubscription())
@@ -132,13 +133,12 @@ export function useSubscription(onChanged: (action?: BillingAction) => void) {
       // The subscription changed elsewhere, in the portal or another tab: show it as it is now.
       if (!(error instanceof ApiError && error.status === 409)) {
         setFailure(FAILURE)
-        setBusy(null)
+        rows.setBusy(null)
         return
       }
       await loadBilling(true).catch(() => {})
     }
-    // Before the caller hears of it, so the button it gives the keyboard to is enabled again.
-    setBusy(null)
+    rows.setBusy(null)
     onChanged(done)
   }
 
@@ -150,7 +150,6 @@ export function useSubscription(onChanged: (action?: BillingAction) => void) {
     /** Undefined while loading; null when they couldn't be loaded. */
     payments: () => (paymentsFailed() ? null : payments()),
     retryPayments: () => fetchPayments(true),
-    busy,
     failure,
     clearFailure: () => setFailure(''),
     act: (action: BillingAction) => void act(action),

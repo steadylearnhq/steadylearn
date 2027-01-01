@@ -1,9 +1,9 @@
-import { createSignal, For, Match, Show, Switch } from 'solid-js'
+import { createEffect, createSignal, For, Match, on, Show, Switch } from 'solid-js'
 import Button from '../../components/Button'
 import { COURSES } from '../../data/catalog'
 import { CHECKOUT_HREF, formatAmount, formatDayLong, formatShortDate, type Payment } from '../../lib/billing'
 import { FREE_COURSE, PRICE } from '../subscription/plans'
-import type { RowId } from './Account'
+import type { Rows } from './Account'
 import styles from './Account.module.css'
 import { Ask, Card, Row } from './Row'
 import { declinedPayments, useSubscription } from './useSubscription'
@@ -13,32 +13,28 @@ const RECENT = 3
 
 const STATUS: Record<string, string> = { paid: 'paid', failed: 'failed', refunded: 'refunded', pending: 'pending' }
 
-type SubscriptionCardProps = {
-  open: RowId | null
-  onOpen: (row: RowId) => void
-  /** Closes the open row, with what to confirm when something changed. */
-  onClose: (saved?: string) => void
-}
-
 /**
  * The member's plan: subscribing, cancelling or resuming, a failed payment,
  * their payments, and the way to Creem's portal, where their card and
  * receipts are.
  */
-export default function SubscriptionCard(props: SubscriptionCardProps) {
-  const plan = useSubscription((action) => {
-    if (action === 'cancel') props.onClose('Your subscription is cancelled.')
-    else if (action === 'resume') props.onClose('Your subscription goes on.')
-    else if (props.open === 'plan') props.onClose()
+export default function SubscriptionCard(props: { rows: Rows }) {
+  const plan = useSubscription(props.rows, (action) => {
+    if (action === 'cancel') props.rows.close('plan', 'Your subscription is cancelled.')
+    else if (action === 'resume') props.rows.close('plan', 'Your subscription goes on.')
+    else props.rows.close('plan')
   })
-  const busy = () => !!plan.busy()
+  const busy = () => !!props.rows.busy()
+  // A plan changed in the portal leaves the question about the old one behind, and it mustn't come back later unasked.
+  createEffect(on(plan.view, () => props.rows.open() === 'plan' && props.rows.close('plan'), { defer: true }))
   const end = () => plan.subscription()?.currentPeriodEnd ?? null
   const next = () => plan.subscription()?.nextChargeAt ?? null
   const all = `All ${COURSES.length} courses`
 
   const askCancel = () => {
+    if (busy()) return
     plan.clearFailure()
-    props.onOpen('plan')
+    props.rows.show('plan')
   }
 
   const cancelText = () => {
@@ -60,10 +56,10 @@ export default function SubscriptionCard(props: SubscriptionCardProps) {
 
   const priceRow = (note?: string) => (
     <Show
-      when={props.open === 'plan'}
+      when={props.rows.open() === 'plan'}
       fallback={
         <Row value={`${PRICE} a month`} note={note}>
-          <Button id="row-plan" variant="soft" size="sm" aria-label="Cancel the subscription" disabled={busy()} onClick={askCancel}>
+          <Button id="row-plan" variant="soft" size="sm" aria-label="Cancel the subscription" aria-disabled={busy()} onClick={askCancel}>
             Cancel
           </Button>
         </Row>
@@ -72,18 +68,18 @@ export default function SubscriptionCard(props: SubscriptionCardProps) {
       <Ask
         title="Cancel the subscription?"
         text={cancelText()}
-        yes={plan.busy() === 'cancel' ? 'Cancelling…' : 'Cancel it'}
+        yes={props.rows.busy() === 'cancel' ? 'Cancelling…' : 'Cancel it'}
         no="Keep it"
         busy={busy()}
         onYes={() => plan.act('cancel')}
-        onNo={() => props.onClose()}
+        onNo={() => props.rows.close('plan')}
       />
     </Show>
   )
 
   const resume = (label: string) => (
-    <Button id="row-plan" variant="soft" size="sm" aria-label="Keep the subscription" disabled={busy()} onClick={() => plan.act('resume')}>
-      {plan.busy() === 'resume' ? 'Resuming…' : label}
+    <Button id="row-plan" variant="soft" size="sm" aria-label="Keep the subscription" aria-disabled={busy()} onClick={() => plan.act('resume')}>
+      {props.rows.busy() === 'resume' ? 'Resuming…' : label}
     </Button>
   )
 
@@ -93,10 +89,10 @@ export default function SubscriptionCard(props: SubscriptionCardProps) {
         variant="soft"
         size="sm"
         aria-label="Open your card and receipts on our payment provider’s page"
-        disabled={busy()}
+        aria-disabled={busy()}
         onClick={() => plan.act('portal')}
       >
-        {plan.busy() === 'portal' ? 'Opening…' : 'Open'}
+        {props.rows.busy() === 'portal' ? 'Opening…' : 'Open'}
       </Button>
     </Row>
   )
@@ -135,8 +131,8 @@ export default function SubscriptionCard(props: SubscriptionCardProps) {
         </Match>
         <Match when={plan.view() === 'pastDue'}>
           <Row value="We couldn’t charge your card" note={declinedText()} alert stacked>
-            <Button size="sm" disabled={busy()} onClick={() => plan.act('portal')}>
-              {plan.busy() === 'portal' ? 'Opening…' : 'Update card'}
+            <Button size="sm" aria-disabled={busy()} onClick={() => plan.act('portal')}>
+              {props.rows.busy() === 'portal' ? 'Opening…' : 'Update card'}
             </Button>
           </Row>
           {priceRow()}
@@ -217,7 +213,7 @@ function Payments(props: {
                     <button
                       type="button"
                       class={styles.link}
-                      disabled={props.disabled}
+                      aria-disabled={props.disabled}
                       aria-label={`${p.status === 'paid' ? 'Receipt for' : 'Pay'} ${formatShortDate(p.date)}, on our payment provider’s page`}
                       onClick={() => props.onPortal()}
                     >

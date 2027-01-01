@@ -22,6 +22,8 @@ export function Row(props: {
   note?: JSX.Element
   /** Shows the note as something gone wrong. */
   alert?: boolean
+  /** What went wrong with the row's own control, read out as it appears. */
+  failure?: string
   /** Puts the control under the text on a phone, for a long note. */
   stacked?: boolean
   children?: JSX.Element
@@ -37,6 +39,11 @@ export function Row(props: {
           <Show when={props.note}>
             <p class={styles.dim} classList={{ [styles.alert]: props.alert }}>
               {props.note}
+            </p>
+          </Show>
+          <Show when={props.failure}>
+            <p class={`${styles.dim} ${styles.alert}`} role="alert">
+              {props.failure}
             </p>
           </Show>
         </div>

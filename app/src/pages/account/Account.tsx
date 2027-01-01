@@ -13,9 +13,25 @@ import Joined from './Joined'
 import ProfileCard from './ProfileCard'
 import { Card, Row } from './Row'
 import SubscriptionCard from './SubscriptionCard'
+import type { BillingAction } from './useSubscription'
 
 /** The rows that open in place. */
 export type RowId = 'name' | 'mail' | 'pass' | 'plan'
+
+/**
+ * What the cards share. One row is open at a time, and one change runs at a
+ * time: while it does, no row opens or closes, so its answer always finds the
+ * row it is about.
+ */
+export type Rows = {
+  open: () => RowId | null
+  show: (row: RowId) => void
+  /** Closes `row` if it is open, with what to confirm when something was saved. Another row's form is left alone. */
+  close: (row: RowId, saved?: string) => void
+  /** The change that is running. */
+  busy: () => 'profile' | BillingAction | null
+  setBusy: (change: 'profile' | BillingAction | null) => void
+}
 
 /** How long a confirmation stays up. */
 const TOAST_MS = 2600
@@ -35,14 +51,15 @@ function Settings() {
   usePageTitle('Account')
   const navigate = useNavigate()
 
-  // One row is open at a time. Closing it gives the keyboard back to its button.
   const [open, setOpen] = createSignal<RowId | null>(null)
-  const close = (saved?: string) => {
-    const row = open()
-    setOpen(null)
-    if (row) document.getElementById(`row-${row}`)?.focus({ preventScroll: true })
+  const [busy, setBusy] = createSignal<ReturnType<Rows['busy']>>(null)
+  const close = (row: RowId, saved?: string) => {
+    if (open() === row) setOpen(null)
+    // What had the keyboard went with the row, so its button takes it. Focus that is elsewhere stays there.
+    if (document.activeElement === document.body) document.getElementById(`row-${row}`)?.focus({ preventScroll: true })
     if (saved) flash(saved)
   }
+  const rows: Rows = { open, show: setOpen, close, busy, setBusy }
 
   const [toast, setToast] = createSignal<string>()
   let toastTimer: ReturnType<typeof setTimeout> | undefined
@@ -64,8 +81,8 @@ function Settings() {
       <div class={styles.columns}>
         <AnimalCard name={user()?.name ?? ''} animal={animal()} onPick={setAnimal} />
         <div class={styles.cards}>
-          <Show when={user()}>{(u) => <ProfileCard user={u()} open={open()} onOpen={setOpen} onClose={close} />}</Show>
-          <SubscriptionCard open={open()} onOpen={setOpen} onClose={close} />
+          <Show when={user()}>{(u) => <ProfileCard user={u()} rows={rows} />}</Show>
+          <SubscriptionCard rows={rows} />
           <Card title="Settings">
             <Row value="Dark mode">
               <Switch label="Dark mode" checked={theme() === 'dark'} onChange={(on) => setTheme(on ? 'dark' : 'light')} />
