@@ -16,8 +16,9 @@ export class ApiError extends Error {
 
 /**
  * Sends a request, with `body` as JSON when there is one, and reads its JSON
- * answer, sending `token` as a bearer token when one is given. Failures carry
- * the API's own `{ error }` message when it sent one.
+ * answer, or undefined for a 204, which has none. `token` is sent as a bearer
+ * token when one is given. Failures carry the API's own `{ error }` message
+ * when it sent one.
  */
 async function request<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, token?: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' }
@@ -41,6 +42,7 @@ async function request<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: strin
         : response.statusText
     throw new ApiError(response.status, message)
   }
+  if (response.status === 204) return undefined as T
   return (await response.json()) as T
 }
 
