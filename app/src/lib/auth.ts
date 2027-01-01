@@ -147,6 +147,12 @@ export async function session(): Promise<{ userId: string; token: string } | und
 /** The session's access token for the API; undefined when signed out. */
 export const accessToken = async () => (await session())?.token
 
+// Signing in ends by leaving these, so going back to one would strand the member there.
+const AUTH_PAGES = ['/login', '/signup', '/external-auth']
+
+/** Whether a path is one of the pages that sign people in. */
+export const isAuthPage = (pathname: string) => AUTH_PAGES.includes(pathname.toLowerCase().replace(/\/$/, ''))
+
 // Cognito's hosted UI round trip drops ?redirect=, so "Continue with Google"
 // keeps it here and /external-auth reads it back once.
 const REDIRECT_KEY = 'sl-redirect'

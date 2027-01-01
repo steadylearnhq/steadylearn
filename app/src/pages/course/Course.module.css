@@ -31,8 +31,9 @@
 }
 
 .back {
-  margin-bottom: 14px;
-  padding-left: 12px;
+  /* Without a fill the arrow is what lines up with the page's edge: the padding, and the space beside it in its icon. */
+  margin: 0 0 14px -14px;
+  padding-left: 8px;
 }
 
 .hero {

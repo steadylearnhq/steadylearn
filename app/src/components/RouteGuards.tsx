@@ -1,6 +1,6 @@
 import { Navigate, useLocation, useSearchParams, type RouteSectionProps } from '@solidjs/router'
 import { createMemo, Show } from 'solid-js'
-import { authReady, user } from '../lib/auth'
+import { authReady, isAuthPage, user } from '../lib/auth'
 
 /** Where signed-in visitors start, and where they're sent from public pages. */
 export const HOME = '/dashboard'
@@ -52,9 +52,6 @@ export function GuestOnArrival(props: RouteSectionProps) {
   )
 }
 
-// Signing in ends by leaving these, so going back to one would strand the member there.
-const AUTH_PAGES = ['/login', '/signup', '/external-auth']
-
 /**
  * A same-site path from ?redirect=, so a crafted link can't send people
  * off-site after logging in; `fallback` for anything else. Browsers read `\` as
@@ -70,7 +67,7 @@ export function safeRedirect(value: unknown, fallback: string): string {
     if (origin !== location.origin || pathname.includes('//')) return fallback
     decodeURIComponent(pathname)
     decodeURIComponent(hash)
-    return AUTH_PAGES.includes(pathname.toLowerCase().replace(/\/$/, '')) ? fallback : value
+    return isAuthPage(pathname) ? fallback : value
   } catch {
     return fallback
   }
