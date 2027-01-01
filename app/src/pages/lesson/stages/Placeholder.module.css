@@ -23,11 +23,6 @@
   letter-spacing: -0.02em;
 }
 
-.detail {
-  margin: 4px 0 0;
-  color: var(--sub-t, var(--dist-t));
-}
-
 @media (max-width: 899px) {
   .animal svg {
     width: 80px;
