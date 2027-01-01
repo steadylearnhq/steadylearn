@@ -1,0 +1,27 @@
+.icon,
+.chevron {
+  display: block;
+  flex: none;
+}
+
+.chevron {
+  transition: transform 0.15s;
+}
+
+.up {
+  transform: rotate(180deg);
+}
+
+.bar {
+  fill: var(--bar);
+}
+
+.filled {
+  fill: var(--fg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}

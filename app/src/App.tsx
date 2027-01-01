@@ -11,7 +11,6 @@ import CoursePage from './pages/course/Course'
 import Dashboard from './pages/dashboard/Dashboard'
 import Landing from './pages/landing/Landing'
 import Lesson from './pages/lesson/Lesson'
-import MyCourses from './pages/my-courses/MyCourses'
 import NotFound from './pages/NotFound'
 import Pricing from './pages/pricing/Pricing'
 import Checkout from './pages/subscription/Checkout'
@@ -63,7 +62,8 @@ function App() {
         </Route>
         <Route component={RequireAuth}>
           <Route path="/dashboard" component={Dashboard} />
-          <Route path="/my-courses" component={MyCourses} />
+          {/* Where My courses was; the catalog shows them now. */}
+          <Route path="/my-courses" component={() => <Navigate href="/catalog?status=started" />} />
           <Route path="/account" component={Account} />
           <Route path="/subscription" component={ToAccount} />
         </Route>

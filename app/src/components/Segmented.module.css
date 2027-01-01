@@ -116,3 +116,27 @@
     padding: 0 8px;
   }
 }
+
+.icons .option {
+  gap: 9px;
+  padding: 0 18px 0 14px;
+}
+
+@media (max-width: 1239px) {
+  .icons {
+    flex: none;
+  }
+
+  .icons .option {
+    flex: none;
+    padding: 0 13px;
+  }
+
+  .icons .text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

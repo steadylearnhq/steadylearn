@@ -1,0 +1,105 @@
+.root {
+  position: relative;
+  flex: 0 0 204px;
+  font-size: 17px;
+}
+
+/* Over the courses below. */
+.open {
+  z-index: 4;
+}
+
+.button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 52px;
+  padding: 0 16px 0 18px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--sun);
+  color: inherit;
+  font-size: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.button:hover,
+.open .button {
+  background: var(--hover);
+}
+
+.value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron {
+  color: var(--dim);
+}
+
+.list {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  min-width: max(100%, 236px);
+  padding: 8px;
+  border-radius: 22px;
+  background: var(--pop);
+  box-shadow:
+    0 0 0 2px var(--edge),
+    0 18px 36px var(--shade);
+  animation: pop 0.14s ease-out;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 48px;
+  padding: 0 14px;
+  border-radius: 15px;
+  cursor: pointer;
+}
+
+.active {
+  background: var(--pick);
+}
+
+.option[aria-selected='true'] {
+  font-weight: 600;
+}
+
+.label {
+  flex: 1;
+  white-space: nowrap;
+}
+
+@media (max-width: 1239px) {
+  .root {
+    flex-basis: 196px;
+  }
+}
+
+@media (max-width: 899px) {
+  .root {
+    flex: 1 1 130px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list {
+    animation: none;
+  }
+}

@@ -1,109 +1,69 @@
-/* The facts sit beside the text, or wrap below it once the text would be
-   narrower than 420px. */
 .row {
-  position: relative;
+  composes: pressable from '../../components/panel.module.css';
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px 48px;
-  padding: clamp(18px, 2vw, 24px) 0;
-  color: var(--ink);
-  text-decoration: none;
+  gap: 12px 18px;
+  min-height: 84px;
+  height: 100%;
+  padding: 14px 18px;
+  border-radius: 20px;
+  background: var(--page);
 }
 
-.row:hover {
-  color: var(--ink);
+.picture {
+  transition: transform 0.2s steps(2);
 }
 
-.row:focus-visible {
-  outline: 2px solid var(--accentText);
-  outline-offset: -2px;
+.row:hover .picture {
+  transform: translateY(-4px);
 }
 
-/* Row rule that runs the full viewport width. */
-.row::after {
-  content: '';
-  position: absolute;
-  left: -100vw;
-  right: -100vw;
-  bottom: 0;
-  height: 1px;
-  background: var(--line);
-  pointer-events: none;
-}
-
-/* The last row sits on the footer, whose top border closes the list. */
-.row:last-child::after {
-  display: none;
-}
-
-.main {
-  flex: 1 1 420px;
+.text {
+  flex: 1;
   min-width: 0;
-  max-width: 880px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 9999px;
-}
-
-.domain {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.badge {
-  padding: 1px 8px;
-  border-radius: 9999px;
-  background: var(--tomato);
-  color: #fff;
-  font-family: var(--font-mono);
-  font-size: 10px;
 }
 
 .title {
-  font-size: clamp(20px, 2vw, 24px);
-  line-height: 1.15;
-  font-weight: 800;
-  letter-spacing: -0.6px;
-  transition: color 0.15s var(--ease);
+  display: block;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 
-.row:hover .title {
-  color: var(--accentText);
-}
-
-.description {
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--muted);
+.about {
+  display: block;
+  margin-top: 2px;
+  color: var(--sub-t);
+  font-size: 16px;
   text-wrap: pretty;
 }
 
-.facts {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  white-space: nowrap;
-  color: var(--muted);
+.status {
+  flex: 0 0 124px;
+  font-size: 16px;
 }
 
-.level {
-  color: var(--ink);
+/* The progress goes under the text. */
+@media (max-width: 1239px) {
+  .row {
+    flex-wrap: wrap;
+  }
+
+  .status {
+    flex: 1 1 100%;
+  }
+}
+
+@media (max-width: 899px) {
+  .title {
+    font-size: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .picture {
+    transition: none;
+  }
 }

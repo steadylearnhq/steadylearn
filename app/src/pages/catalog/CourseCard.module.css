@@ -1,125 +1,92 @@
-/* A bordered card, three to a row; the border darkens on hover. */
+.card,
+.card:hover {
+  color: inherit;
+}
+
 .card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 22px 24px 24px;
-  border: 1px solid var(--line);
-  color: var(--ink);
+  justify-content: space-between;
+  gap: 24px;
+  height: 100%;
+  min-height: 260px;
+  padding: 28px 30px;
+  border-radius: 26px;
+  background: var(--sub-bg);
   text-decoration: none;
-  transition: border-color 0.15s var(--ease);
-}
-
-.card:hover {
-  border-color: var(--line3);
-  color: var(--ink);
-}
-
-.card:focus-visible {
-  outline: 2px solid var(--accentText);
-  outline-offset: 2px;
-}
-
-.meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 9999px;
-}
-
-.domain {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.spacer {
-  flex: 1;
-}
-
-.badge {
-  padding: 1px 8px;
-  border-radius: 9999px;
-  background: var(--tomato);
-  color: #fff;
-  font-family: var(--font-mono);
-  font-size: 10px;
-}
-
-.tag {
-  padding: 1px 8px;
-  border: 1.5px solid var(--stroke);
-  border-radius: 9999px;
-  color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: 10px;
-}
-
-.lock {
-  display: flex;
-  color: var(--muted);
 }
 
 .title {
-  margin: 8px 0 4px;
-  font-size: 20px;
-  line-height: 1.15;
-  font-weight: 800;
-  letter-spacing: -0.5px;
-  transition: color 0.15s var(--ease);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
 }
 
-.card:hover .title {
-  color: var(--accentText);
+.foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  max-width: 260px;
+  font-size: 17px;
+  line-height: 1.4;
 }
 
 .description {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--muted);
+  display: block;
+  margin-bottom: 4px;
+  text-wrap: pretty;
 }
 
 .facts {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-top: 4px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  white-space: nowrap;
-  color: var(--muted);
+  color: var(--sub-t);
 }
 
-.level {
-  color: var(--ink);
+.picture {
+  width: 96px;
+  height: 96px;
+  transition: transform 0.2s steps(3);
 }
 
-.progress {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--ink);
+.card:hover .picture {
+  transform: translateY(-8px);
 }
 
-.track {
-  width: 56px;
-  height: 4px;
-  overflow: hidden;
-  border-radius: 4px;
-  background: var(--line);
+.lead .title {
+  max-width: 13em;
+  font-size: 40px;
 }
 
-.fill {
-  display: block;
-  height: 100%;
-  background: var(--tomato);
+.lead .picture {
+  width: 176px;
+  height: 176px;
+}
+
+@media (max-width: 899px) {
+  .card {
+    min-height: 0;
+    padding: 22px;
+  }
+
+  .title {
+    font-size: 24px;
+  }
+
+  .picture {
+    width: 80px;
+    height: 80px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .picture {
+    transition: none;
+  }
 }

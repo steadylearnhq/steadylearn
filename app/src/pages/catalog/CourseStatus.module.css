@@ -1,0 +1,21 @@
+.going,
+.count {
+  display: block;
+}
+
+.count {
+  margin-bottom: 6px;
+}
+
+.lg .count {
+  margin-bottom: 8px;
+  color: var(--sub-t);
+}
+
+.finished {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sub-t);
+  font-weight: 600;
+}

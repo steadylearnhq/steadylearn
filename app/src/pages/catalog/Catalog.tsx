@@ -1,197 +1,189 @@
-import { useLocation } from '@solidjs/router'
-import { createEffect, createMemo, createResource, For, Match, Show, Switch } from 'solid-js'
-import CourseDrawer from '../../components/course-drawer/CourseDrawer'
-import { useCourseDrawer } from '../../components/course-drawer/useCourseDrawer'
-import { LEVELS, domainDot, plural, type Course } from '../../data/catalog'
-import { user } from '../../lib/auth'
-import { billing, canTake, loadBilling, subscribed } from '../../lib/billing'
-import { fetchCatalog } from '../../lib/catalog'
-import { usePageTitle } from '../../lib/title'
-import CourseCard from './CourseCard'
-import CourseRow from './CourseRow'
-import { LENGTHS, useCatalogFilters } from './filters'
+import { Navigate, useSearchParams } from '@solidjs/router'
+import { createMemo, createResource, For, Match, Show, Switch } from 'solid-js'
+import Button from '../../components/Button'
 import Segmented from '../../components/Segmented'
+import { plural, type Course } from '../../data/catalog'
+import { useAccent } from '../../lib/accent'
+import { authReady, user } from '../../lib/auth'
+import { fetchCatalog } from '../../lib/catalog'
+import { useMedia } from '../../lib/media'
+import { subject } from '../../lib/subject'
+import { usePageTitle } from '../../lib/title'
+import { bySubject, intoColumns, mixed } from './arrange'
+import CourseCard from './CourseCard'
+import { useCatalogFilters } from './filters'
+import { CardsIcon, Cross, SearchIcon, SubjectsIcon } from './icons'
+import LevelPicker from './LevelPicker'
+import { isOpened, toggleOpened } from './opened'
+import SubjectPanel from './SubjectPanel'
 import styles from './Catalog.module.css'
 
+/**
+ * Every course, by subject or as cards. A course once opened over this page, at
+ * ?course=<id>, so once the catalog is in, a link to a course it has goes to
+ * that course's own page. An id it doesn't have is ignored.
+ */
 export default function Catalog() {
-  usePageTitle('Catalog')
-  const location = useLocation()
+  usePageTitle('Courses')
   // Asked again on signing in or out, since a member's catalog carries their enrollments.
-  const [catalog, { refetch }] = createResource(() => user()?.id ?? 'visitor', () => fetchCatalog())
+  const [catalog, { refetch }] = createResource(() => authReady() && (user()?.id ?? 'visitor'), () => fetchCatalog())
   // Reading an errored resource throws, so everything below reads this instead.
   const loaded = () => (catalog.state === 'ready' ? catalog() : undefined)
-  // Members see the courses as cards with their progress, open each on its own
-  // page rather than in the drawer, and can hide the ones they're enrolled in.
-  const member = () => !!user()
-  const progress = createMemo(() => new Map((loaded()?.enrollments ?? []).map((e) => [e.courseId, e.progress])))
-  const progressOf = (id: string) => (member() ? progress().get(id) : undefined)
-  const enrolled = (c: Course) => progressOf(c.id) !== undefined
-  const filters = useCatalogFilters(loaded, enrolled)
-  const drawer = useCourseDrawer(filters.filtered, () => loaded()?.courses ?? [])
 
-  // A member without a subscription sees which course is free and which are
-  // locked, once their billing state has loaded.
-  createEffect(() => {
-    if (user()) void loadBilling().catch(() => {})
-  })
-  const free = (c: Course) => c.isFree && !!billing() && !subscribed()
-  const locked = (c: Course) => canTake(c) === false
+  const [params] = useSearchParams<{ course?: string }>()
+  const linked = () => loaded()?.courses.find((c) => c.id === params.course)
 
-  const domainName = (id: string) => loaded()?.domains.find((d) => d.id === id)?.name ?? ''
+  const enrollments = createMemo(() => new Map((user() && loaded()?.enrollments)?.map((e) => [e.courseId, e])))
+  const enrollmentOf = (id: string) => enrollments().get(id)
+  const going = (c: Course) => (enrollmentOf(c.id)?.progress ?? 100) < 100
+  const filters = useCatalogFilters(loaded, () => (user() ? (c) => enrollments().has(c.id) : undefined))
+  // The header's wordmark takes the colour of the subject picked.
+  useAccent(() => filters.domain()?.id)
 
-  // Opening a course keeps the current filters in the URL.
-  const courseHref = (id: string) => {
-    const params = new URLSearchParams(location.search)
-    params.set('course', id)
-    return `${location.pathname}?${params}`
-  }
+  const wide = useMedia('(min-width: 900px)')
+  const roomy = useMedia('(min-width: 1240px)')
+  const groups = createMemo(() => bySubject(loaded()?.domains ?? [], filters.filtered(), going))
+  const alone = () => groups().length === 1
+  // Started courses are all in sight, so a finished one is never behind "Show more".
+  const folding = () => !alone() && filters.status() !== 'started'
+  const columns = createMemo(() => (wide() && !alone() ? intoColumns(groups(), folding()) : [groups()]))
+  const cards = createMemo(() => mixed(groups()))
+  // The first card takes two columns when that leaves no gap in the last row.
+  const lead = () => wide() && !alone() && cards().length % (roomy() ? 3 : 2) === (roomy() ? 2 : 1)
+
+  const nothing = () =>
+    filters.status() === 'started' && enrollments().size === 0
+      ? "You haven't started a course yet."
+      : 'No course matches that.'
 
   return (
-    <main class={styles.page}>
-      <section class={styles.head}>
-        <div class={styles.heading}>
-          <h1 class={styles.title}>Catalog</h1>
-          <span class={styles.subtitle}>
-            <Show when={loaded()} fallback={' '}>
-              {(c) =>
-                `${plural(c().courses.length, 'course')} across ${plural(c().domains.length, 'domain')}.` +
-                (member() ? ' Every course ends with something to break.' : '')
-              }
-            </Show>
-          </span>
-        </div>
-        <label class={styles.search}>
-          <span class={styles.searchIcon} aria-hidden="true" />
-          <span class="visually-hidden">Search courses</span>
-          <input
-            type="search"
-            value={filters.query()}
-            onInput={(e) => filters.setQuery(e.currentTarget.value)}
-            placeholder="Search courses and concepts"
-          />
-        </label>
-      </section>
+    <Show
+      when={linked()}
+      fallback={
+        <main class={styles.page}>
+          <h1 class={styles.title}>Courses</h1>
+          {/* Nothing until the stored session is read, so the filters don't move when it turns out to be a member's. */}
+          <Show when={authReady()}>
+            <div class={styles.filters}>
+              <Show when={user()}>
+                <div class={styles.status}>
+                  <Segmented
+                    label="Progress"
+                    hideLabel
+                    value={filters.status()}
+                    onChange={filters.setStatus}
+                    options={[
+                      { value: 'all', label: 'All' },
+                      { value: 'started', label: 'Started' },
+                      { value: 'new', label: 'Not started' },
+                    ]}
+                  />
+                </div>
+              </Show>
+              <Show when={filters.domain()}>
+                {(d) => (
+                  <button
+                    type="button"
+                    class={styles.subject}
+                    style={subject(d().id).vars}
+                    aria-label={`${d().name}, show every subject`}
+                    onClick={filters.clearDomain}
+                  >
+                    {d().name}
+                    <Cross />
+                  </button>
+                )}
+              </Show>
+              <label class={styles.search} classList={{ [styles.narrower]: !!filters.domain() }}>
+                <SearchIcon />
+                <span class="visually-hidden">Search courses</span>
+                <input
+                  type="search"
+                  value={filters.query()}
+                  onInput={(e) => filters.setQuery(e.currentTarget.value)}
+                  placeholder="Search"
+                  autocomplete="off"
+                  spellcheck={false}
+                />
+              </label>
+              <LevelPicker value={filters.level()} onChange={filters.setLevel} />
+              <div class={styles.view} classList={{ [styles.pushed]: !user() }}>
+                <Segmented
+                  label="View"
+                  hideLabel
+                  value={filters.view()}
+                  onChange={filters.setView}
+                  options={[
+                    { value: 'subjects', label: 'By subject', icon: SubjectsIcon },
+                    { value: 'cards', label: 'Cards', icon: CardsIcon },
+                  ]}
+                />
+              </div>
+            </div>
 
-      <section class={styles.filters}>
-        <div class={styles.chips} role="radiogroup" aria-label="Domain">
-          <For each={filters.chips()}>
-            {(chip) => (
-              <button
-                type="button"
-                role="radio"
-                aria-checked={filters.domain() === chip.id}
-                class={styles.chip}
-                onClick={() => filters.setDomain(chip.id)}
-              >
-                <Show when={chip.id}>
-                  {(id) => <span class={styles.chipDot} style={{ background: domainDot(id()) }} />}
-                </Show>
-                {chip.label}
-                <span class={styles.chipCount}>{chip.count}</span>
-              </button>
-            )}
-          </For>
-        </div>
-        <div class={styles.refine}>
-          <Segmented
-            size="sm"
-            label="Level"
-            value={filters.level()}
-            onChange={filters.setLevel}
-            options={[{ value: undefined, label: 'Any' }, ...LEVELS.map((l) => ({ value: l.id, label: l.label }))]}
-          />
-          <Segmented
-            size="sm"
-            label="Length"
-            value={filters.length()?.id}
-            onChange={filters.setLength}
-            options={[{ value: undefined, label: 'Any' }, ...LENGTHS.map((l) => ({ value: l.id, label: l.label }))]}
-          />
-          <Show when={member()}>
-            <Segmented
-              size="sm"
-              label="Enrollment"
-              hideLabel
-              value={filters.unenrolled()}
-              onChange={filters.setUnenrolled}
-              options={[
-                { value: false, label: 'All' },
-                { value: true, label: 'Unenrolled' },
-              ]}
-            />
-          </Show>
-          <Show when={loaded()}>
-            <span class={styles.count} aria-live="polite">
-              {plural(filters.filtered().length, 'course')}
+            <span class="visually-hidden" aria-live="polite">
+              <Show when={loaded()}>{plural(filters.filtered().length, 'course')}</Show>
             </span>
+
+            <Switch>
+              <Match when={catalog.error}>
+                <div role="alert">
+                  <p class={styles.message}>The courses didn't load.</p>
+                  <Button variant="soft" size="lg" onClick={() => void refetch()}>
+                    Try again
+                  </Button>
+                </div>
+              </Match>
+              <Match when={!loaded()}>
+                <p class={styles.message} aria-busy="true">
+                  Loading courses…
+                </p>
+              </Match>
+              <Match when={filters.filtered().length === 0}>
+                <p class={styles.message}>{nothing()}</p>
+                <Button variant="soft" size="lg" onClick={filters.clear}>
+                  Show all courses
+                </Button>
+              </Match>
+              <Match when={filters.view() === 'cards'}>
+                <ul class={styles.cards}>
+                  <For each={cards()}>
+                    {(course, i) => (
+                      <li classList={{ [styles.lead]: lead() && i() === 0 }}>
+                        <CourseCard course={course} enrollment={enrollmentOf(course.id)} lead={lead() && i() === 0} />
+                      </li>
+                    )}
+                  </For>
+                </ul>
+              </Match>
+              <Match when={filters.view() === 'subjects'}>
+                <div class={styles.columns}>
+                  <For each={columns()}>
+                    {(column) => (
+                      <div class={styles.column}>
+                        <For each={column}>
+                          {(group) => (
+                            <SubjectPanel
+                              group={group}
+                              enrollmentOf={enrollmentOf}
+                              folding={folding()}
+                              open={isOpened(group.domain.id)}
+                              onToggle={() => toggleOpened(group.domain.id)}
+                              alone={alone()}
+                            />
+                          )}
+                        </For>
+                      </div>
+                    )}
+                  </For>
+                </div>
+              </Match>
+            </Switch>
           </Show>
-        </div>
-      </section>
-
-      <Switch>
-        <Match when={catalog.error}>
-          <div class={styles.empty} role="alert">
-            <span class={styles.emptyTitle}>The catalog didn't load.</span>
-            <button type="button" class={styles.clear} onClick={() => void refetch()}>
-              Try again
-            </button>
-          </div>
-        </Match>
-        <Match when={!loaded()}>
-          <div class={styles.empty} aria-busy="true">
-            <span class={styles.loading}>Loading courses…</span>
-          </div>
-        </Match>
-        <Match when={filters.filtered().length === 0}>
-          <div class={styles.empty}>
-            <span class={styles.emptyTitle}>Nothing matches.</span>
-            <button type="button" class={styles.clear} onClick={filters.clear}>
-              Clear filters
-            </button>
-          </div>
-        </Match>
-      </Switch>
-
-      <Show
-        when={member()}
-        fallback={
-          <section class={styles.list}>
-            <For each={filters.filtered()}>
-              {(course) => (
-                <CourseRow course={course} domainName={domainName(course.domain)} href={courseHref(course.id)} />
-              )}
-            </For>
-          </section>
-        }
-      >
-        <section class={styles.grid}>
-          <For each={filters.filtered()}>
-            {(course) => (
-              <CourseCard
-                course={course}
-                domainName={domainName(course.domain)}
-                href={`/courses/${course.id}`}
-                progress={progressOf(course.id)}
-                free={free(course)}
-                locked={locked(course)}
-              />
-            )}
-          </For>
-        </section>
-      </Show>
-
-      <Show when={drawer.course()}>
-        {(course) => (
-          <CourseDrawer
-            course={course()}
-            domainName={domainName(course().domain)}
-            position={drawer.position()}
-            onClose={drawer.close}
-            onPrev={drawer.prev}
-            onNext={drawer.next}
-          />
-        )}
-      </Show>
-    </main>
+        </main>
+      }
+    >
+      {(course) => <Navigate href={`/courses/${course().id}`} />}
+    </Show>
   )
 }
