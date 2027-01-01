@@ -14,7 +14,7 @@ import styles from './Header.module.css'
 const COURSES = { label: 'Courses', href: '/catalog' }
 // `spare` items make room for the rest on the phones too narrow for all of them; the logo or the footer leads there too.
 const NAV = [COURSES, { label: 'Pricing', href: '/pricing', spare: true }]
-// Signed-in visitors can't open the landing or pricing pages; the catalog is open to both.
+// A member's home is the dashboard, and the footer has Pricing for them.
 const MEMBER_NAV = [{ label: 'Home', href: HOME, spare: true }, COURSES]
 
 export default function Header() {

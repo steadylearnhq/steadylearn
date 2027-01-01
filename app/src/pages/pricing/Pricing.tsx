@@ -1,103 +1,154 @@
-import { For, type JSX } from 'solid-js'
+import { createEffect, createSignal, For, Match, Show, Switch, type JSX } from 'solid-js'
 import Button from '../../components/Button'
-import { COURSES, DOMAINS, TOTAL_LESSONS, formatLength, plural } from '../../data/catalog'
-import { SUBSCRIBE_HREF } from '../../lib/billing'
+import { ANIMALS } from '../../components/pixel/art/animals'
+import PixelArt from '../../components/pixel/PixelArt'
+import Tick from '../../components/Tick'
+import { DOMAINS, plural } from '../../data/catalog'
+import { authReady, user } from '../../lib/auth'
+import { billing, CHECKOUT_HREF, loadBilling, SUBSCRIBE_HREF } from '../../lib/billing'
+import { subject } from '../../lib/subject'
 import { usePageTitle } from '../../lib/title'
+import { FREE_COURSE, PRICE, SUBSCRIPTION_FEATURES } from '../subscription/plans'
 import styles from './Pricing.module.css'
 
-const FREE_COURSE = COURSES.find((c) => c.isFree)!
+const FREE_COURSE_HREF = `/courses/${FREE_COURSE.id}`
 
-type Feature = { label: string; meta?: string }
-
-type Plan = {
-  name: string
-  price: string
-  period: string
-  description: string
-  cta: () => JSX.Element
-  features: Feature[]
-}
-
-const PLANS: Plan[] = [
-  {
-    name: 'Base',
-    price: 'Free',
-    period: 'forever',
-    description: `The full ${FREE_COURSE.title} course: ${FREE_COURSE.description.charAt(0).toLowerCase()}${FREE_COURSE.description.slice(1)}`,
-    cta: () => (
-      <Button variant="outline" size="lg" href="/login">
-        Start the free course
-      </Button>
-    ),
-    features: [
-      { label: FREE_COURSE.title, meta: `${plural(FREE_COURSE.lessonCount, 'lesson')} · ${formatLength(FREE_COURSE.minutes)}` },
-      { label: 'Every lesson step in the course', meta: 'watch to bet' },
-      { label: 'Calibration score', meta: 'for this course' },
-    ],
-  },
-  {
-    name: 'Subscription',
-    price: '$24',
-    period: 'per month, VAT included',
-    description: 'Every course in the catalog, including the ones we release next.',
-    cta: () => (
-      <Button variant="primary" size="lg" href={SUBSCRIBE_HREF}>
-        Subscribe →
-      </Button>
-    ),
-    features: [
-      { label: `All ${COURSES.length} courses`, meta: `${DOMAINS.length} domains · ${TOTAL_LESSONS} lessons` },
-      { label: 'New courses as they ship' },
-      { label: 'Calibration across every topic' },
-      { label: 'Cancel anytime', meta: 'access runs to the end of the month' },
-    ],
-  },
+const FREE_FEATURES = [
+  `The full ${FREE_COURSE.title} course`,
+  `${plural(FREE_COURSE.lessonCount, 'lesson')}, ${FREE_COURSE.minutes} minutes`,
+  'Your calibration score',
 ]
 
+// The design's three; the review before payment adds cancelling.
+const PAID_FEATURES = SUBSCRIPTION_FEATURES.slice(0, 3).map((f) => f.label)
+
+/** A subscription in one of these still stands when it gives no access: it is fixed or resumed, not bought again. */
+const ON_HOLD = ['past_due', 'unpaid', 'paused']
+
+type Plan = 'free' | 'subscription'
+
+/**
+ * Both plans, open to everyone. A visitor gets the ways to sign up; a member
+ * sees which plan is theirs, and a subscriber manages it instead of
+ * subscribing again.
+ */
 export default function Pricing() {
   usePageTitle('Pricing')
 
+  const [failed, setFailed] = createSignal(false)
+  createEffect(() => {
+    if (!user()) return
+    setFailed(false)
+    loadBilling().catch(() => setFailed(true))
+  })
+
+  /** The member's plan; undefined for a visitor, and until it has loaded. */
+  const plan = (): Plan | undefined => {
+    const state = billing()
+    if (!state) return undefined
+    const sub = state.subscription
+    return sub && (sub.entitled || ON_HOLD.includes(sub.status)) ? 'subscription' : 'free'
+  }
+
   return (
     <main class={styles.page}>
-      <section class={styles.intro}>
-        <span class={styles.eyebrow}>pricing</span>
-        <h1 class={styles.title}>One course free. Everything else for $24 a month.</h1>
-        <p class={styles.lede}>
-          Start with {FREE_COURSE.title} at no cost. Subscribe when you want the rest of the catalog:{' '}
-          {COURSES.length - 1} more courses across distributed systems, databases, compilers, cryptography and
-          inference.
-        </p>
-      </section>
+      <h1 class={styles.title}>{`One course free. All of them for ${PRICE} a month.`}</h1>
+      <div class={styles.plans}>
+        <section class={`${styles.plan} ${styles.free}`} style={subject(FREE_COURSE.domain).vars}>
+          <PlanHead name="Free" price="$0" period="forever" current={plan() === 'free'} />
+          <Features items={FREE_FEATURES} />
+          {/* The buttons wait for the session and the plan, so none changes under the pointer. */}
+          <div class={styles.action}>
+            <Show when={authReady()}>
+              <Show
+                when={user()}
+                fallback={
+                  <Button variant="card" size="lg" href={`/signup?redirect=${FREE_COURSE_HREF}`}>
+                    Start the free course
+                  </Button>
+                }
+              >
+                <Button variant="card" size="lg" href={FREE_COURSE_HREF}>
+                  Open the free course
+                </Button>
+              </Show>
+            </Show>
+          </div>
+          <PixelArt art={ANIMALS[subject(FREE_COURSE.domain).animal]} class={styles.animal} />
+        </section>
 
-      <section class={styles.plans}>
-        <For each={PLANS}>
-          {(plan) => (
-            <div class={styles.plan}>
-              <div class={styles.planHead}>
-                <h2 class={styles.planName}>{plan.name}</h2>
-              </div>
-              <div class={styles.priceBlock}>
-                <div class={styles.priceLine}>
-                  <span class={styles.price}>{plan.price}</span>
-                  <span class={styles.period}>{plan.period}</span>
-                </div>
-                <span class={styles.planDescription}>{plan.description}</span>
-              </div>
-              <div class={styles.cta}>{plan.cta()}</div>
-              <ul class={styles.features}>
-                <For each={plan.features}>
-                  {(f) => (
-                    <li class={styles.feature}>
-                      <span class={styles.featureLabel}>{f.label}</span>
-                      <span class={styles.featureMeta}>{f.meta}</span>
-                    </li>
-                  )}
-                </For>
-              </ul>
+        <section class={`${styles.plan} ${styles.subscription}`}>
+          <div class={styles.about}>
+            <PlanHead name="Subscription" price={PRICE} period="a month" current={plan() === 'subscription'} />
+            <Features items={PAID_FEATURES} />
+            <div class={styles.action}>
+              <Switch>
+                <Match when={authReady() && !user()}>
+                  <Button size="lg" href={SUBSCRIBE_HREF}>
+                    Subscribe
+                  </Button>
+                </Match>
+                <Match when={plan() === 'free'}>
+                  <Button size="lg" href={CHECKOUT_HREF}>
+                    Subscribe
+                  </Button>
+                </Match>
+                <Match when={plan() === 'subscription'}>
+                  <Button size="lg" href="/account">
+                    Manage subscription
+                  </Button>
+                </Match>
+                {/* Not knowing their plan, offer the page that has it rather than a second subscription. */}
+                <Match when={user() && failed()}>
+                  <Button size="lg" href="/account">
+                    See your plan
+                  </Button>
+                </Match>
+              </Switch>
             </div>
-          )}
-        </For>
-      </section>
+          </div>
+          <div class={styles.subjects}>
+            <For each={DOMAINS}>
+              {(d) => (
+                <a href={`/catalog?domain=${d.id}`} class={styles.subject} style={subject(d.id).vars} aria-label={d.name}>
+                  <PixelArt art={ANIMALS[subject(d.id).animal]} size={96} class={styles.subjectAnimal} />
+                </a>
+              )}
+            </For>
+          </div>
+        </section>
+      </div>
     </main>
+  )
+}
+
+function PlanHead(props: { name: string; price: string; period: string; current: boolean }): JSX.Element {
+  return (
+    <>
+      <div class={styles.head}>
+        <h2 class={styles.name}>{props.name}</h2>
+        <Show when={props.current}>
+          <span class={styles.current}>Your plan</span>
+        </Show>
+      </div>
+      <p class={styles.cost}>
+        <span class={styles.price}>{props.price}</span> <span class={styles.period}>{props.period}</span>
+      </p>
+    </>
+  )
+}
+
+function Features(props: { items: string[] }) {
+  return (
+    <ul class={styles.features}>
+      <For each={props.items}>
+        {(item) => (
+          <li class={styles.feature}>
+            <Tick class={styles.tick} />
+            {item}
+          </li>
+        )}
+      </For>
+    </ul>
   )
 }

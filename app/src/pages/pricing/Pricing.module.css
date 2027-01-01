@@ -1,166 +1,199 @@
-/* The plans run down to the footer, their divider with them. */
 .page {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
   max-width: var(--page-max);
   margin: 0 auto;
-  padding: 0 var(--page-pad);
-}
-
-.intro {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: clamp(16px, 2vw, 24px);
-  padding: clamp(32px, 4vw, 48px) 0 clamp(40px, 5vw, 56px);
-}
-
-.eyebrow {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  color: var(--muted);
+  padding: 40px var(--page-pad) 56px;
+  font-size: var(--text);
+  line-height: 1.45;
 }
 
 .title {
   margin: 0;
-  max-width: 980px;
-  font-size: clamp(40px, 5.6vw, 72px);
-  line-height: 1.02;
-  font-weight: 800;
-  letter-spacing: -0.047em;
+  font-size: clamp(34px, 3.5vw, 52px);
+  line-height: 1.08;
+  font-weight: 700;
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
 
-.lede {
-  margin: 4px 0 0;
-  max-width: 640px;
-  font-size: clamp(17px, 1.6vw, 20px);
-  line-height: 1.5;
-  color: var(--muted);
-  text-wrap: pretty;
-}
-
-/* Two plans side by side, under a hairline that runs the full viewport width. */
 .plans {
-  flex: 1;
-  position: relative;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.plans::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100vw;
-  right: -100vw;
-  height: 1px;
-  background: var(--line);
-  pointer-events: none;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 14px;
+  margin-top: 32px;
 }
 
 .plan {
+  padding: 36px 38px 38px;
+}
+
+.free {
+  composes: subject from '../../components/panel.module.css';
+  position: relative;
+}
+
+.free,
+.about {
   display: flex;
   flex-direction: column;
-  gap: 28px;
-  padding: 40px 48px 44px 0;
+  align-items: flex-start;
 }
 
-.plan + .plan {
-  padding: 40px 0 44px 48px;
-  border-left: 1px solid var(--line);
-}
-
-.planHead {
-  height: 44px;
-  display: flex;
-  align-items: center;
-}
-
-.planName {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -0.4px;
-}
-
-.priceBlock {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.priceLine {
+/* The subjects go below the text when they don't fit beside it. */
+.subscription {
+  composes: panel from '../../components/panel.module.css';
   display: flex;
   flex-wrap: wrap;
+  align-items: stretch;
+  gap: 28px 40px;
+}
+
+.about {
+  flex: 1 1 270px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.name {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.current {
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--card);
+  font-size: 15px;
+  line-height: 30px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cost {
+  display: flex;
   align-items: baseline;
-  gap: 4px 10px;
+  gap: 10px;
+  margin: 12px 0 22px;
+  line-height: 1.1;
 }
 
 .price {
-  font-size: clamp(64px, 7vw, 88px);
-  line-height: 0.9;
-  font-weight: 800;
-  letter-spacing: -0.045em;
+  font-size: 64px;
+  font-weight: 700;
+  letter-spacing: -0.05em;
 }
 
 .period {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.planDescription {
-  max-width: 440px;
-  font-size: 16px;
-  line-height: 1.5;
-  color: var(--muted);
-  text-wrap: pretty;
-}
-
-.cta {
-  display: flex;
+  font-size: 20px;
+  color: var(--sub-t, var(--dim));
 }
 
 .features {
-  margin: 0;
+  margin: 0 0 32px;
   padding: 0;
   list-style: none;
 }
 
 .feature {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 0;
+}
+
+.tick {
+  flex: none;
+}
+
+/* Keeps its height while the button waits for the member's plan. */
+.action {
+  min-height: 56px;
+  margin-top: auto;
+}
+
+/* Sits in the corner while it clears the text beside it: smaller on a narrower card, then up by the price. */
+.animal {
+  position: absolute;
+  right: 36px;
+  bottom: 34px;
+  width: 176px;
+  height: 176px;
+}
+
+.subjects {
+  flex: 1 1 300px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
   gap: 10px;
-  align-items: baseline;
-  padding: 12px 0;
-  border-top: 1px solid var(--line);
 }
 
-.featureMeta {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--muted);
+.subject {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--sub-bg);
 }
 
-.featureLabel {
-  font-size: 15px;
-  font-weight: 700;
+.subjectAnimal {
+  max-width: 100%;
+  height: auto;
+  transition: transform 0.2s steps(3);
 }
 
-@media (max-width: 720px) {
+.subject:hover .subjectAnimal {
+  transform: translateY(-8px);
+}
+
+@media (max-width: 1359px) {
+  .animal {
+    width: 144px;
+    height: 144px;
+  }
+}
+
+@media (max-width: 1279px) {
+  .animal {
+    top: 22px;
+    right: 20px;
+    bottom: auto;
+    width: 96px;
+    height: 96px;
+  }
+}
+
+@media (max-width: 899px) {
+  .page {
+    padding-top: 20px;
+  }
+
   .plans {
     grid-template-columns: minmax(0, 1fr);
+    margin-top: 22px;
   }
 
   .plan {
-    padding: 32px 0 40px;
+    padding: 24px 22px 26px;
   }
+}
 
-  .plan + .plan {
-    padding: 32px 0 44px;
-    border-left: 0;
-    border-top: 1px solid var(--line);
+@media (max-width: 359px) {
+  .animal {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .subjectAnimal {
+    transition: none;
   }
 }
