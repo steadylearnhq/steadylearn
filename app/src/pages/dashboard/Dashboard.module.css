@@ -138,7 +138,7 @@
 }
 
 .kpiSub.highlight {
-  color: var(--tomato);
+  color: var(--dist-t);
 }
 
 /* Shared section header */
@@ -350,7 +350,7 @@
 }
 
 .you .rank {
-  color: var(--tomato);
+  color: var(--dist-t);
 }
 
 .you .boardName {

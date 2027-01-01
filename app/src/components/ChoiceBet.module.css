@@ -102,7 +102,7 @@
 }
 
 .note.correct {
-  color: var(--tomato);
+  color: var(--dist-t);
 }
 
 .stake {
@@ -172,6 +172,7 @@
 
 .lockDone {
   background: var(--lock);
+  color: var(--onfg);
 }
 
 .result {
@@ -199,7 +200,7 @@
 }
 
 .points.lost {
-  color: var(--tomato);
+  color: var(--dist-t);
 }
 
 .scoreSub {
