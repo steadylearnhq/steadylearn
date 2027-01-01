@@ -42,7 +42,6 @@ export default function MyCourses() {
         <Segmented
           label="Show"
           hideLabel
-          size="md"
           value={show()}
           onChange={setShow}
           options={[

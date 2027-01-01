@@ -9,7 +9,7 @@ type SegmentedProps<T> = {
   /** Names the group for screen readers only. */
   hideLabel?: boolean
   options: Option<T>[]
-  /** `md` is the design's; `sm` is for the old catalog's filter bar. */
+  /** `md`, the default, is the design's; `sm` is for the old catalog's filter bar. */
   size?: 'sm' | 'md'
   value: T
   onChange: (value: T) => void
@@ -27,7 +27,7 @@ export default function Segmented<T>(props: SegmentedProps<T>) {
   const [animated, setAnimated] = createSignal(false)
 
   const measure = () => {
-    const selected = group.querySelector<HTMLElement>('[aria-checked="true"]')
+    const selected = group.querySelector<HTMLElement>('[aria-pressed="true"]')
     setThumb(selected ? { left: selected.offsetLeft, width: selected.offsetWidth } : undefined)
   }
 
@@ -43,7 +43,7 @@ export default function Segmented<T>(props: SegmentedProps<T>) {
     })
   })
 
-  // Runs after the options' aria-checked has been updated.
+  // Runs after the options' aria-pressed has been updated.
   createEffect(on(() => props.value, measure, { defer: true }))
 
   return (
@@ -52,8 +52,8 @@ export default function Segmented<T>(props: SegmentedProps<T>) {
       <div
         ref={group}
         class={styles.group}
-        classList={{ [styles.md]: props.size === 'md' }}
-        role="radiogroup"
+        classList={{ [styles.md]: props.size !== 'sm' }}
+        role="group"
         aria-label={props.label}
       >
         <Show when={thumb()}>
@@ -70,8 +70,7 @@ export default function Segmented<T>(props: SegmentedProps<T>) {
           {(o) => (
             <button
               type="button"
-              role="radio"
-              aria-checked={props.value === o.value}
+              aria-pressed={props.value === o.value}
               class={styles.option}
               onClick={() => props.onChange(o.value)}
             >

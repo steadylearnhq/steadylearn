@@ -60,7 +60,7 @@
 }
 
 .option:hover,
-.option[aria-checked='true'] {
+.option[aria-pressed='true'] {
   color: var(--fg);
 }
 
