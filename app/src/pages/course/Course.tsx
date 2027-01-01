@@ -1,5 +1,5 @@
 import { A, useParams } from '@solidjs/router'
-import { createSignal, For, Match, Show, Switch } from 'solid-js'
+import { createEffect, createSignal, For, Match, on, Show, Switch } from 'solid-js'
 import Button from '../../components/Button'
 import CoursePreview from '../../components/course-preview/CoursePreview'
 import { PICTURES } from '../../components/pixel/art/pictures'
@@ -35,6 +35,8 @@ export default function CoursePage() {
   useAccent(() => loaded()?.domain)
 
   const [previewing, setPreviewing] = createSignal(false)
+  // The page stays when only the course changes, as with the browser's Back; its preview doesn't carry over.
+  createEffect(on(() => params.id, () => setPreviewing(false), { defer: true }))
 
   /** What the course costs someone who can't take it yet. */
   const priceNote = () => {
@@ -200,8 +202,16 @@ export default function CoursePage() {
             <Show when={previewing() && trailer()}>
               {(t) => (
                 <CoursePreview course={c()} source="course_page" trailer={t()} onClose={() => setPreviewing(false)}>
-                  {/* Starting closes the preview, so the page can say if it fails. */}
-                  <MainAction page={page} onStart={() => setPreviewing(false)} />
+                  {(leaveBy) => (
+                    <MainAction
+                      page={page}
+                      onPress={() => {
+                        leaveBy(enrolled() ? 'continue' : 'start')
+                        // Enrolling stays on the page, which says if it fails; a link leaves it, and the preview with it.
+                        if (page.action()?.kind === 'start') setPreviewing(false)
+                      }}
+                    />
+                  )}
                 </CoursePreview>
               )}
             </Show>
@@ -213,7 +223,7 @@ export default function CoursePage() {
 }
 
 /** The page's main button: start the course, carry on with it, or subscribe to. Nothing once every lesson is done. */
-function MainAction(props: { page: CourseState; onStart?: () => void }) {
+function MainAction(props: { page: CourseState; onPress?: () => void }) {
   const label = () => {
     if (props.page.starting()) return 'Starting…'
     if (!props.page.enrolled()) return 'Start the course'
@@ -224,7 +234,7 @@ function MainAction(props: { page: CourseState; onStart?: () => void }) {
     return action && action.kind !== 'start' ? action.href : undefined
   }
   const start = () => {
-    props.onStart?.()
+    props.onPress?.()
     void props.page.start()
   }
   return (
@@ -239,7 +249,7 @@ function MainAction(props: { page: CourseState; onStart?: () => void }) {
         }
       >
         {(to) => (
-          <Button size="lg" class={styles.main} href={to()}>
+          <Button size="lg" class={styles.main} href={to()} onClick={() => props.onPress?.()}>
             {label()}
           </Button>
         )}

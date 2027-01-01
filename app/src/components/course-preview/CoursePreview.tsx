@@ -12,8 +12,12 @@ const SEEK_STEP = 5
 /** How much of the trailer has played, as preview_progress counts it. */
 const MARKS = [25, 50, 75, 100]
 
-/** How a preview was closed, as preview_close reports it; `other` is the page unmounting it. */
-type Via = 'button' | 'backdrop' | 'esc' | 'other'
+/**
+ * How a preview was closed, as preview_close reports it. `start` and `continue`
+ * are the button under the player, for someone not enrolled and for someone who
+ * is; `other` is the page unmounting it for any other reason.
+ */
+type Via = 'button' | 'backdrop' | 'esc' | 'start' | 'continue' | 'other'
 
 type Props = {
   /** The course it is of; its slug is on every preview event. */
@@ -22,8 +26,8 @@ type Props = {
   source: 'sheet' | 'course_page'
   trailer: Trailer
   onClose: () => void
-  /** What to do next, under the player, such as the page's main button. */
-  children?: JSX.Element
+  /** What to do next, under the player. It says which way it leaves the preview just before it does. */
+  children?: (leaveBy: (how: 'start' | 'continue') => void) => JSX.Element
 }
 
 /** 95 seconds as "1:35". */
@@ -66,7 +70,8 @@ export default function CoursePreview(props: Props) {
 
   // Analytics: each event once per opening, the marks as playback first passes
   // them, a seek past one included.
-  const base = () => ({ course_id: props.course.id, source: props.source })
+  // Read once: by the time the page unmounts the preview, its course may be gone.
+  const base = { course_id: props.course.id, source: props.source }
   let played = false
   let reached = 0
   let via: Via = 'other'
@@ -76,7 +81,7 @@ export default function CoursePreview(props: Props) {
     for (const mark of MARKS) {
       if (percent < mark || logged.has(mark)) continue
       logged.add(mark)
-      track('preview_progress', { ...base(), percent: String(mark) })
+      track('preview_progress', { ...base, percent: String(mark) })
     }
   }
   const close = (how: Via) => {
@@ -139,7 +144,7 @@ export default function CoursePreview(props: Props) {
     document.body.style.overflow = 'hidden'
     panel.focus()
     void load()
-    track('preview_open', base())
+    track('preview_open', base)
 
     const onKey = (e: KeyboardEvent) => {
       const key = e.key
@@ -178,7 +183,7 @@ export default function CoursePreview(props: Props) {
 
     onCleanup(() => {
       closed = true
-      track('preview_close', { ...base(), via, max_percent: String(reached) })
+      track('preview_close', { ...base, via, max_percent: String(reached) })
       window.removeEventListener('keydown', onKey, true)
       hls?.destroy()
       video.pause()
@@ -222,7 +227,7 @@ export default function CoursePreview(props: Props) {
               poster={props.trailer.posterUrl ?? undefined}
               onPlay={() => {
                 setPlaying(true)
-                if (!played) track('preview_play', base())
+                if (!played) track('preview_play', base)
                 played = true
               }}
               onPause={() => setPlaying(false)}
@@ -308,7 +313,7 @@ export default function CoursePreview(props: Props) {
             </button>
           </div>
 
-          <Show when={props.children}>{(next) => <div class={styles.next}>{next()}</div>}</Show>
+          <Show when={props.children}>{(next) => <div class={styles.next}>{next()((how) => (via = how))}</div>}</Show>
         </div>
       </div>
     </Portal>
