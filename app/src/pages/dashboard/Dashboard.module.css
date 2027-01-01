@@ -297,8 +297,8 @@
 }
 
 .toggleOption[aria-checked='true'] {
-  background: var(--seg);
-  color: var(--onSeg);
+  background: var(--fg);
+  color: var(--onfg);
 }
 
 .toggleOption:focus-visible {

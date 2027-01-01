@@ -141,8 +141,8 @@
 }
 
 .selected {
-  background: var(--seg);
-  color: var(--onSeg);
+  background: var(--fg);
+  color: var(--onfg);
 }
 
 .stakes {

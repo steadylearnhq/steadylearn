@@ -1,73 +1,209 @@
+/* The design's tokens, under its own names. What they're for:
+   --page the page; --sun a panel on it; --card a tile on a panel; --pop a
+   popover; --fg text and the primary fill, --onfg text on that fill; --dim,
+   --soft, --mut quieter text; --edge hairlines and outlines; --line field
+   borders; --track, --bar, --slot, --off the empty or unavailable part of a
+   control; --veil the backdrop behind a dialog; --shade shadows; --*hover the
+   fill a control takes under the pointer; --focus the focus ring; --bad errors.
+   A subject has five: -bg its tile, -g its main colour, -s a darker shade, -t
+   text on -bg, -m the small details of its animal. */
 :root,
 [data-theme='light'] {
-  --paper: #fcfbf8;
-  --ink: #141311;
-  --muted: #6a665f;
-  --line: #ece9e3;
-  --line2: #ddd8ce;
-  --line3: #e6e2da;
-  --stripe: #f1eee8;
-  --hover: #f6f4ef;
-  --faint: #a9a49a;
-  --faint2: #8a857c;
-  --off: #b9b4ab;
-  --lock: #141311;
-  --glass: rgba(252, 251, 248, 0.93);
-  --scrim: rgba(20, 19, 17, 0.42);
-  --accentText: oklch(0.6 0.2 35);
-  --err: oklch(0.55 0.2 28);
-  --ok: oklch(0.6 0.14 155);
-  --fill: #141311;
-  --bar: #141311;
-  --prog: #141311;
-  /* Lightness of avatar fills, so pastel faces stay readable on dark paper. */
-  --avL: 0.83;
-  --seg: #141311;
-  --onSeg: #fcfbf8;
-  --onFill: #fcfbf8;
-  --stroke: #141311;
-  --bannerShadow: 0 -8px 24px rgba(0, 0, 0, 0.08), 0 -24px 64px rgba(0, 0, 0, 0.12);
   color-scheme: light;
+  --page: #ffffff;
+  --sun: #f3f2f5;
+  --card: #ffffff;
+  --pop: #ffffff;
+  --pick: #f3f2f5;
+  --seg: #ffffff;
+  --knob: #ffffff;
+  --fg: #1d1b20;
+  --onfg: #ffffff;
+  --dim: #625e68;
+  --soft: #45414c;
+  --mut: #8a8692;
+  --edge: #e6e4ea;
+  --line: #d3d0da;
+  --dash: #a9a5b3;
+  --bar: #cfcbd6;
+  --calm: #eceaef;
+  --off: #b3afbc;
+  --slot: #cfccd6;
+  --track: rgba(29, 27, 32, 0.12);
+  --veil: rgba(29, 27, 32, 0.55);
+  --shade: rgba(29, 27, 32, 0.14);
+  --hover: #e9e7ed;
+  --fghover: #3a3740;
+  --whover: #f7f6f9;
+  --mhover: rgba(255, 255, 255, 0.55);
+  --chover: rgba(29, 27, 32, 0.05);
+  --focus: #7c62db;
+  --teal-bg: #cdf0ec;
+  --teal-t: #0e6860;
+  --seen: #f4a9c0;
+  --down: #cdb6c0;
+  --stopped: #c9c6d0;
+  --bad: #bf2f5e;
+
+  --dist-bg: #fbdce6;
+  --dist-g: #e8517f;
+  --dist-s: #bf2f5e;
+  --dist-t: #a82450;
+  --dist-m: #f9b7cb;
+  --db-bg: #d3e4fa;
+  --db-g: #4c82d1;
+  --db-s: #3260a8;
+  --db-t: #2c5699;
+  --db-m: #3260a8;
+  --comp-bg: #cfeeda;
+  --comp-g: #2fa465;
+  --comp-s: #1f7b4a;
+  --comp-t: #1a6b40;
+  --comp-m: #1f7b4a;
+  --crypto-bg: #fce7b2;
+  --crypto-g: #d68f22;
+  --crypto-s: #a76a10;
+  --crypto-t: #80500a;
+  --crypto-m: #a76a10;
+  --ml-bg: #e2dafa;
+  --ml-g: #7c62db;
+  --ml-s: #5a42b5;
+  --ml-t: #5139a6;
+  --ml-m: #5a42b5;
+  --prob-bg: #e4e4e8;
+  --prob-g: #45434d;
+  --prob-s: #2b2931;
+  --prob-t: #55525e;
+  --prob-m: #e4e4e8;
+
+  /* Old names with no single counterpart in both themes. */
+  --stroke: var(--fg);
+  --avL: 0.83;
 }
 
 [data-theme='dark'] {
-  --paper: #161513;
-  --ink: #eeebe5;
-  --muted: #a19c93;
-  --line: #2b2926;
-  --line2: #3a3733;
-  --line3: #35322e;
-  --stripe: #23211e;
-  --hover: #1f1d1b;
-  --faint: #6f6b64;
-  --faint2: #86817a;
-  --off: #4a4742;
-  --lock: #3e3b37;
-  --glass: rgba(22, 21, 19, 0.93);
-  --scrim: rgba(0, 0, 0, 0.6);
-  --accentText: oklch(0.72 0.17 35);
-  --err: oklch(0.72 0.17 28);
-  --ok: oklch(0.72 0.14 155);
-  --fill: #34312d;
-  --bar: #a19c93;
-  --prog: #ffffff;
-  --avL: 0.42;
-  --seg: #eeebe5;
-  --onSeg: #161513;
-  --onFill: #eeebe5;
-  --stroke: #4d4943;
-  --bannerShadow: 0 -2px 16px rgba(255, 255, 255, 0.04), 0 -16px 48px rgba(0, 0, 0, 0.5), 0 -48px 140px rgba(0, 0, 0, 0.6);
   color-scheme: dark;
+  --page: #131217;
+  --sun: #1e1c24;
+  --card: rgba(255, 255, 255, 0.085);
+  --pop: #25232c;
+  --pick: #37343f;
+  --seg: #3d3a46;
+  --knob: #131217;
+  --fg: #f4f2f7;
+  --onfg: #1d1b20;
+  --dim: #bab5c5;
+  --soft: #cbc7d4;
+  --mut: #8f8a9b;
+  --edge: #35323d;
+  --line: #55515f;
+  --dash: #716c7c;
+  --bar: #4d4957;
+  --calm: #2c2933;
+  --off: #67626f;
+  --slot: #55515f;
+  --track: rgba(255, 255, 255, 0.17);
+  --veil: rgba(0, 0, 0, 0.68);
+  --shade: rgba(0, 0, 0, 0.5);
+  --hover: #2f2c37;
+  --fghover: #d6d2de;
+  --whover: rgba(255, 255, 255, 0.14);
+  --mhover: rgba(255, 255, 255, 0.12);
+  --chover: rgba(255, 255, 255, 0.06);
+  --focus: #a995ff;
+  --teal-bg: #123a37;
+  --teal-t: #86dfd5;
+  --seen: #8c3d59;
+  --down: #77616b;
+  --stopped: #5f5b69;
+  --bad: #f0608c;
+
+  --dist-bg: #3e1b2b;
+  --dist-g: #f0608c;
+  --dist-s: #c53a69;
+  --dist-t: #f8a3bf;
+  --dist-m: #ffc4d6;
+  --db-bg: #1a2e4c;
+  --db-g: #5e94e6;
+  --db-s: #3c6db8;
+  --db-t: #a3c6f9;
+  --db-m: #3c6db8;
+  --comp-bg: #16392b;
+  --comp-g: #3db877;
+  --comp-s: #257f53;
+  --comp-t: #82dcaa;
+  --comp-m: #257f53;
+  --crypto-bg: #3f3012;
+  --crypto-g: #e3a036;
+  --crypto-s: #af741a;
+  --crypto-t: #f3c670;
+  --crypto-m: #af741a;
+  --ml-bg: #2d2552;
+  --ml-g: #8e76ec;
+  --ml-s: #6650c4;
+  --ml-t: #c2b4fc;
+  --ml-m: #6650c4;
+  --prob-bg: #2e2c36;
+  --prob-g: #918d9c;
+  --prob-s: #64606e;
+  --prob-t: #bab5c5;
+  --prob-m: #edebf1;
+
+  --stroke: var(--line);
+  --avL: 0.42;
+}
+
+/* On [data-theme] too, so that aliases follow the theme they are read in. */
+:root,
+[data-theme] {
+  /* The design's fixed colours, the same in both themes. */
+  --pen: #1d1b20;
+  --pink: #d33668;
+  --pinkhover: #bf2f5e;
+  --frog-bg: var(--teal-bg);
+  --frog-g: #2bbdb0;
+  --frog-s: #14877e;
+  --frog-t: var(--teal-t);
+  --frog-m: #14877e;
+
+  /* Names from before the redesign, for pages that still use them. New code
+     uses the ones above; drop each of these with its last use. */
+  --paper: var(--page);
+  --ink: var(--fg);
+  --muted: var(--dim);
+  --line2: var(--line);
+  --line3: var(--line);
+  --stripe: var(--edge);
+  --faint: var(--mut);
+  --faint2: var(--mut);
+  --lock: var(--fg);
+  --glass: color-mix(in srgb, var(--page) 93%, transparent);
+  --scrim: var(--veil);
+  --accentText: var(--dist-t);
+  --err: var(--bad);
+  --ok: var(--comp-t);
+  --fill: var(--fg);
+  --onFill: var(--onfg);
+  --onSeg: var(--fg);
+  --prog: var(--fg);
+  --tomato: var(--pink);
+  --bannerShadow: 0 -18px 36px var(--shade);
 }
 
 :root {
-  /* Theme-independent brand values */
-  --tomato: oklch(0.64 0.2 35);
   --font-sans: 'Onest', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', monospace;
+  /* The design's body text, for a redesigned page to set on its root. */
+  --text: 18px;
   --page-max: 1440px;
-  --page-pad: clamp(20px, 4vw, 48px);
+  --page-pad: clamp(20px, 3.4vw, 48px);
   --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (max-width: 899px) {
+  :root {
+    --text: 17px;
+  }
 }
 
 *,
@@ -79,8 +215,8 @@
 html,
 body {
   margin: 0;
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--page);
+  color: var(--fg);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
@@ -101,11 +237,24 @@ body {
 }
 
 a {
-  color: var(--accentText);
+  color: var(--fg);
 }
 
 a:hover {
-  color: var(--ink);
+  color: var(--dist-t);
+}
+
+/* One focus ring everywhere; a control with its own ring overrides it. */
+:where(a, button, input, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Keeps a control reached by keyboard clear of the header. */
+a,
+button,
+input {
+  scroll-margin: 100px 0 24px;
 }
 
 button,
