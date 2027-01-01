@@ -53,6 +53,21 @@
   text-wrap: balance;
 }
 
+/* Focused only so that it is read out: it isn't a control. */
+.title:focus {
+  outline: none;
+}
+
+.text {
+  margin: 14px 0 26px;
+}
+
+.loading {
+  margin: 0;
+  color: var(--dim);
+  font-size: 20px;
+}
+
 .priceLine {
   margin: 26px 0 16px;
   line-height: 1.1;
@@ -100,6 +115,11 @@
   width: 100%;
 }
 
+.waiting {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
 .failure {
   margin: 14px 0 0;
   font-weight: 500;
@@ -112,6 +132,13 @@
   text-align: center;
   color: var(--dim);
   text-wrap: balance;
+}
+
+/* The review's height, so nothing moves when it takes the place of the loading text or an error. */
+@media (min-width: 900px) {
+  .main {
+    min-height: 692px;
+  }
 }
 
 @media (max-width: 899px) {
