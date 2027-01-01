@@ -8,7 +8,8 @@ export type MyCourse = {
   domainName: string
   enrollment: Enrollment
   finished: boolean
-  next?: Lesson
+  /** `number` is its place in the course, counting from 1. */
+  next?: Lesson & { number: number }
 }
 
 /**
@@ -33,7 +34,10 @@ export async function loadMyCourses(): Promise<MyCourse[]> {
         domainName: catalog.domains.find((d) => d.id === course.domain)?.name ?? '',
         enrollment,
         finished: enrollment.progress === 100,
-        next: detail?.modules.flatMap((m) => m.lessons ?? []).find((l) => !done.has(l.code)),
+        next: detail?.modules
+          .flatMap((m) => m.lessons ?? [])
+          .map((lesson, i) => ({ ...lesson, number: i + 1 }))
+          .find((l) => !done.has(l.code)),
       }
     }),
   )
