@@ -5,10 +5,13 @@ import type { LessonStepKey } from './lessonSteps'
 // Nothing tracks lessons, points or followers yet; swap these for API data
 // once it exists.
 
+/** The streak the header and the home page show; read it through lib/streak.ts. */
+export const STREAK_DAYS = 12
+
 export type Kpi = { label: string; value: string; sub: string; highlight?: boolean }
 
 export const KPIS: Kpi[] = [
-  { label: 'Streak', value: '12 days', sub: 'longest 31' },
+  { label: 'Streak', value: `${STREAK_DAYS} days`, sub: 'longest 31' },
   { label: 'Points this week', value: '1,240', sub: '+180 vs last week', highlight: true },
   { label: 'Rank', value: '#4', sub: 'of 18 you follow' },
   { label: 'Calibration', value: '0.81', sub: 'right 78% at 90%' },

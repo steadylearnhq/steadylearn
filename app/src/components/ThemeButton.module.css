@@ -1,0 +1,34 @@
+.icon,
+.labelled {
+  display: flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.icon {
+  flex: none;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+}
+
+.icon:hover {
+  background: var(--hover);
+}
+
+.labelled {
+  gap: 8px;
+  height: 44px;
+}
+
+.labelled:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 8px;
+}

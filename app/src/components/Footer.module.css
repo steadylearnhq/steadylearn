@@ -1,58 +1,68 @@
 .footer {
   margin-top: auto;
-  border-top: 1px solid var(--line);
 }
 
 .inner {
   max-width: var(--page-max);
+  min-height: 76px;
   margin: 0 auto;
-  padding: 28px var(--page-pad);
+  padding: 0 var(--page-pad);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 16px 24px;
-  font-size: 13px;
-  color: var(--muted);
+  gap: 4px 28px;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--dim);
 }
 
-.spacer {
-  flex: 1;
+.brand {
+  margin-right: auto;
+}
+
+.brand a {
+  margin-right: 5px;
+}
+
+/* On a phone only: a wider window has it in the header. */
+.theme {
+  display: none;
 }
 
 .links {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 16px 24px;
+  gap: 4px 28px;
 }
 
 .links a,
 .links button {
-  font-weight: 600;
-  color: var(--muted);
-  text-decoration: none;
-}
-
-.links button {
+  height: 44px;
+  display: flex;
+  align-items: center;
   padding: 0;
   border: 0;
   background: none;
-  font-size: inherit;
+  color: var(--dim);
+  font: inherit;
+  text-decoration: none;
   cursor: pointer;
 }
 
 .links a:hover,
 .links button:hover {
-  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 8px;
 }
 
-/* The logo takes a line of its own, with the links wrapping below it. */
-@media (max-width: 720px) {
-  .logo {
-    flex-basis: 100%;
+@media (max-width: 899px) {
+  .theme {
+    display: flex;
   }
 
-  .spacer {
-    display: none;
+  /* The logo and the theme take the first line, the links the ones below. */
+  .links {
+    flex-basis: 100%;
   }
 }

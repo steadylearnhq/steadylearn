@@ -1,18 +1,42 @@
 .logo,
 .logo:hover {
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -0.6px;
-  color: var(--ink);
+  font-size: 29px;
+  font-weight: 900;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+  color: var(--fg);
   text-decoration: none;
 }
 
-.sm,
-.sm:hover {
-  font-size: 16px;
-  letter-spacing: -0.4px;
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 3px;
+  background: var(--sub-g, var(--dist-g));
+  transition: background-color 0.2s;
 }
 
-.dot {
-  color: var(--tomato);
+@media (max-width: 899px) {
+  .logo,
+  .logo:hover {
+    font-size: 23px;
+  }
+
+  .dot {
+    width: 6px;
+    height: 6px;
+  }
+}
+
+/* The footer's, the same size on a phone. */
+.logo.sm,
+.logo.sm:hover {
+  font-size: 16px;
+}
+
+.sm .dot {
+  width: 4px;
+  height: 4px;
+  margin-left: 2px;
 }
