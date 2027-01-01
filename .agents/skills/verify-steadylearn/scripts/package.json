@@ -1,0 +1,7 @@
+{
+  "name": "verify-steadylearn",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "dependencies": { "playwright-core": "1.60.0" }
+}

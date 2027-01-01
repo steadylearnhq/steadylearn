@@ -164,6 +164,10 @@ cd app
 npm run typecheck && npm run build
 ```
 
+To see a change work in a browser, use the `verify-steadylearn` skill: it runs
+the app against stand-in services and checks every feature and page. A change
+to a feature updates its check in the same PR.
+
 ---
 
 # API (`api/`)
