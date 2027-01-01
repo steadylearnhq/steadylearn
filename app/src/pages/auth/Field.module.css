@@ -1,0 +1,70 @@
+.field {
+  margin-top: 20px;
+}
+
+/* By type: the reset step has a hidden input before its first field. */
+.field:first-of-type {
+  margin-top: 24px;
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.label {
+  font-weight: 600;
+}
+
+.box {
+  height: 56px;
+  display: flex;
+  align-items: center;
+  border-radius: 18px;
+  background: var(--sun);
+}
+
+.wrong {
+  box-shadow: 0 0 0 3px var(--bad);
+}
+
+/* The ring goes around the whole field, whatever else sits in it. */
+.box:has(> .input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 18px;
+  outline: 0;
+  background: transparent;
+  color: var(--fg);
+  font-size: 18px;
+}
+
+.input:focus-visible {
+  outline: 0;
+}
+
+.input:not(:last-child) {
+  padding-right: 12px;
+}
+
+.input::placeholder {
+  color: var(--dim);
+  opacity: 1;
+}
+
+.error {
+  margin: 8px 0 0;
+  font-weight: 500;
+  color: var(--dist-t);
+}

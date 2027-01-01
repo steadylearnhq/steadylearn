@@ -52,6 +52,23 @@ export function GuestOnArrival(props: RouteSectionProps) {
   )
 }
 
-/** A same-site path from ?redirect=, so a crafted link can't send people off-site after logging in. */
-export const safeRedirect = (value: unknown, fallback: string) =>
-  typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') ? value : fallback
+// Signing in ends by leaving these, so going back to one would strand the member there.
+const AUTH_PAGES = ['/login', '/signup', '/external-auth']
+
+/**
+ * A same-site path from ?redirect=, so a crafted link can't send people
+ * off-site after logging in; `fallback` for anything else. Browsers read `\` as
+ * `/` and drop tabs and newlines, so `/\host` and `/<tab>/host` are other sites
+ * too: both are refused outright, and the rest has to parse to this origin.
+ */
+export function safeRedirect(value: unknown, fallback: string): string {
+  if (typeof value !== 'string' || !/^\/(?!\/)[^\\\u0000-\u001f\u007f]*$/.test(value)) return fallback
+  try {
+    const { origin, pathname } = new URL(value, location.origin)
+    // "/.//host" stays on this site, but its path is "//host", which the router can't open.
+    if (origin !== location.origin || pathname.startsWith('//')) return fallback
+    return AUTH_PAGES.includes(pathname.toLowerCase().replace(/\/$/, '')) ? fallback : value
+  } catch {
+    return fallback
+  }
+}
