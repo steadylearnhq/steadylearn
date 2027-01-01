@@ -176,6 +176,14 @@
   text-wrap: pretty;
 }
 
+.detail {
+  display: block;
+  margin-top: 2px;
+  color: var(--dim);
+  font-size: 16px;
+  font-weight: 400;
+}
+
 .square {
   flex: none;
   width: 8px;
@@ -211,6 +219,12 @@
   border-radius: 15px;
   background: var(--sun);
   font-weight: 500;
+}
+
+/* With what it means under its name, it takes the whole row. */
+.described {
+  flex: 1 1 100%;
+  line-height: 1.35;
 }
 
 .prerequisites {

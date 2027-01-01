@@ -140,8 +140,11 @@ export default function CoursePage() {
                           {(r) => (
                             <li class={styles.point}>
                               <span class={styles.square} aria-hidden="true" />
-                              <span class={styles.pointText} title={r.detail || undefined}>
+                              <span class={styles.pointText}>
                                 {r.title}
+                                <Show when={r.detail}>
+                                  <span class={styles.detail}>{r.detail}</span>
+                                </Show>
                               </span>
                             </li>
                           )}
@@ -163,8 +166,11 @@ export default function CoursePage() {
                     <ul class={styles.breaks}>
                       <For each={c().breakItDetails}>
                         {(b) => (
-                          <li class={styles.break} title={b.description || undefined}>
+                          <li class={styles.break} classList={{ [styles.described]: !!b.description }}>
                             {b.name}
+                            <Show when={b.description}>
+                              <span class={styles.detail}>{b.description}</span>
+                            </Show>
                           </li>
                         )}
                       </For>
