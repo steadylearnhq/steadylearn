@@ -32,3 +32,24 @@
   text-decoration-thickness: 2px;
   text-underline-offset: 8px;
 }
+
+/* The new theme spreading out from the button pressed. lib/theme.ts sets the
+   attribute, and where the circle starts and ends, only while it does. */
+[data-theme-reveal]::view-transition-old(root),
+[data-theme-reveal]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+[data-theme-reveal]::view-transition-new(root) {
+  animation: reveal 450ms var(--ease) both;
+}
+
+@keyframes reveal {
+  from {
+    clip-path: circle(0 at var(--reveal-at));
+  }
+  to {
+    clip-path: circle(var(--reveal-radius) at var(--reveal-at));
+  }
+}
