@@ -1,5 +1,6 @@
 import Button from '../components/Button'
-import Critter from '../components/Critter'
+import PixelArt from '../components/pixel/PixelArt'
+import { PEEKING } from '../components/pixel/art/peeking'
 import { useNoCookieBanner } from '../lib/consent'
 import { usePageTitle } from '../lib/title'
 import styles from './NotFound.module.css'
@@ -10,10 +11,10 @@ export default function NotFound() {
 
   return (
     <main class={styles.page}>
-      <Critter kind="circle" hue={255} size={72} mood="asleep" fill="var(--line2)" track={false} />
+      <PixelArt art={PEEKING.rabbit.shut} size={176} />
       <h1 class={styles.title}>No heartbeat from this page.</h1>
       <p class={styles.lede}>The address may be mistyped, or the page has moved.</p>
-      <Button variant="outline" size="lg" href="/">
+      <Button size="lg" href="/">
         Back to the overview
       </Button>
     </main>

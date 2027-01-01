@@ -115,11 +115,10 @@
     white-space: nowrap;
   }
 
-  .prev {
-    padding: 0 16px;
-  }
-
+  .prev,
   .next {
-    padding: 0 18px;
+    height: 44px;
+    padding: 0 14px;
+    font-size: 15px;
   }
 }

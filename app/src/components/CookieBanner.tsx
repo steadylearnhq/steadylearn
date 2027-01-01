@@ -2,7 +2,8 @@ import { createEffect, createSignal, Show } from 'solid-js'
 import { authReady, user } from '../lib/auth'
 import { bannerSuppressed, consent, setConsent, settingsOpen } from '../lib/consent'
 import Button from './Button'
-import Critter from './Critter'
+import AnimalArt from './pixel/AnimalArt'
+import { SwitchTrack } from './Switch'
 import styles from './CookieBanner.module.css'
 
 /**
@@ -31,7 +32,7 @@ export default function CookieBanner() {
         <div class={styles.inner}>
           <div class={styles.row}>
             <div class={styles.intro}>
-              <Critter kind="circle" hue={85} size={40} mood="happy" class={styles.critter} />
+              <AnimalArt animal="cat" size={44} tile />
               <div class={styles.copy}>
                 <span class={styles.title}>Cookies, kept to a minimum.</span>
                 <span class={styles.text}>
@@ -45,7 +46,7 @@ export default function CookieBanner() {
             </div>
             <div class={styles.actions}>
               <Button
-                variant="ghost"
+                variant="plain"
                 class={styles.customize}
                 aria-expanded={open()}
                 onClick={() => setOpen((o) => !o)}
@@ -60,7 +61,7 @@ export default function CookieBanner() {
                   <path d="M9 6l6 6-6 6" />
                 </svg>
               </Button>
-              <Button variant="outline" class={styles.reject} onClick={() => setConsent('essential')}>
+              <Button variant="soft" class={styles.reject} onClick={() => setConsent('essential')}>
                 Reject all
               </Button>
               <Button variant="primary" onClick={() => setConsent(selectedOnly() ? 'essential' : 'all')}>
@@ -78,13 +79,9 @@ export default function CookieBanner() {
                   meta="always on"
                   text="Login session, theme and your cookie choice. The site does not work without them."
                 />
-                <span
-                  class={`${styles.switch} ${styles.on} ${styles.locked}`}
-                  role="switch"
-                  aria-checked="true"
-                  aria-disabled="true"
-                  aria-label="Essential"
-                />
+                <span class={styles.locked} role="switch" aria-checked="true" aria-disabled="true" aria-label="Essential">
+                  <SwitchTrack on />
+                </span>
               </div>
               <button
                 type="button"
@@ -99,7 +96,7 @@ export default function CookieBanner() {
                   meta={analytics() ? 'on' : 'off'}
                   text="Aggregated, privacy-friendly usage data. No cross-site tracking, nothing sold."
                 />
-                <span class={styles.switch} classList={{ [styles.on]: analytics() }} aria-hidden="true" />
+                <SwitchTrack on={analytics()} />
               </button>
             </div>
           </div>

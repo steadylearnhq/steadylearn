@@ -1,25 +1,26 @@
 .page {
   max-width: var(--page-max);
-  margin: 0 auto;
-  padding: 120px var(--page-pad) 120px;
+  margin: auto;
+  padding: 40px var(--page-pad) 72px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
   text-align: center;
 }
 
 .title {
-  margin: 8px 0 0;
-  font-size: 48px;
-  line-height: 1;
-  font-weight: 800;
-  letter-spacing: -2px;
+  margin: 28px 0 0;
+  font-size: clamp(34px, 3.5vw, 52px);
+  line-height: 1.08;
+  font-weight: 700;
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
 
 .lede {
-  margin: 0 0 10px;
-  font-size: 17px;
-  color: var(--muted);
+  margin: 14px 0 28px;
+  font-size: 20px;
+  line-height: 1.45;
+  color: var(--dim);
+  text-wrap: balance;
 }
