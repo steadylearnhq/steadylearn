@@ -142,12 +142,12 @@ function LegalPage(props: { doc: LegalDoc }) {
             )}
           </For>
         </nav>
-        <div class={styles.sections}>
+        <div>
           <For each={props.doc.sections}>
             {(s, i) => (
               <section id={anchor(i())} class={styles.section}>
                 <span class={styles.sectionNum}>{number(i())}</span>
-                <div class={styles.sectionText}>
+                <div>
                   <h2 class={styles.h2}>{s.title}</h2>
                   <p class={styles.p}>{s.body}</p>
                 </div>

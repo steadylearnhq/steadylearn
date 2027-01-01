@@ -416,7 +416,7 @@ button.moduleHead:focus-visible {
 }
 
 .breakStep {
-  color: var(--tomato);
+  color: var(--dist-t);
 }
 
 .duration {

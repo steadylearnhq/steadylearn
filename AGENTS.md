@@ -119,10 +119,19 @@ for Cognito auth. Paths in this section are relative to `app/`.
   utility framework and no inline style objects beyond values computed at
   runtime (a position, a domain hue).
 - **Design tokens** live in `src/index.css` as CSS variables, for light and
-  dark themes, and mirror the design's own names: `--paper`, `--ink`,
-  `--muted`, `--faint`/`--faint2`, `--line`/`--line2`/`--line3`, `--hover`, `--stroke`,
-  `--fill`/`--onFill`, `--seg`/`--onSeg`, `--tomato`, `--accentText`,
-  `--ease`. Use them rather than raw colours, so both themes hold.
+  dark themes, under the design's own names: `--page`, `--sun`, `--card`,
+  `--pop` for surfaces, `--fg`/`--onfg`, `--dim`, `--soft`, `--mut` for text,
+  `--edge`, `--line` for outlines, `--hover`, `--focus`, `--bad`, `--ease`, and
+  five per subject (`--dist-bg`, `-g`, `-s`, `-t`, `-m`, and so on). Use them
+  rather than raw colours, so both themes hold. The old names (`--paper`,
+  `--ink`, `--muted`, `--tomato`, …) are aliases for pages not yet redesigned:
+  don't use them in new code.
+- **Subjects** are drawn through `subject(domainId)` in `src/lib/subject.ts`:
+  put its `vars` on an element's `style` and the CSS inside reads `--sub-bg`,
+  `--sub-g`, `--sub-s`, `--sub-t` and `--sub-m`, whichever subject it is.
+- **Pixel art** is drawn by the components in `src/components/pixel/`. Its data
+  in `art/` is copied from the design by `scripts/pixel-art.mjs`, never edited
+  by hand.
 - **The design** is the source of truth for public pages. Match its spacing
   and type sizes exactly, and keep its copy word for word.
 - **Full-width rules and bands** are pseudo-elements that bleed out with

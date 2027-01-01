@@ -1,47 +1,42 @@
 .root {
   position: relative;
+  flex: none;
 }
 
 .avatar {
-  width: 32px;
-  height: 32px;
+  height: 44px;
   padding: 0;
-  display: grid;
-  place-items: center;
-  border: 1.5px solid var(--stroke);
-  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  border-radius: 14px;
   background: transparent;
-  color: var(--ink);
-  font-size: 11px;
-  font-weight: 800;
+  color: var(--dim);
+  font: inherit;
+  white-space: nowrap;
   cursor: pointer;
-}
-
-.avatar:hover,
-.avatar[aria-expanded='true'] {
-  background: var(--hover);
 }
 
 .menu {
   position: absolute;
-  top: 44px;
+  top: calc(100% + 8px);
   right: 0;
   z-index: 1;
   width: 280px;
   padding: 8px;
   display: flex;
   flex-direction: column;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  box-shadow: 0 12px 32px rgba(20, 19, 17, 0.12);
+  border-radius: 22px;
+  background: var(--pop);
+  box-shadow: 0 0 0 2px var(--edge), 0 18px 36px var(--shade);
+  animation: pop 0.14s ease-out;
 }
 
 .who {
-  padding: 12px 12px 14px;
+  padding: 10px 14px 12px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
   min-width: 0;
 }
 
@@ -53,38 +48,38 @@
 }
 
 .name {
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: -0.2px;
-  color: var(--ink);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .email {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--muted);
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--dim);
 }
 
 .rule {
-  height: 1px;
-  margin: 6px 4px;
-  background: var(--line);
+  height: 2px;
+  margin: 8px 14px;
+  background: var(--edge);
 }
 
 .item,
 .item:hover {
-  height: 40px;
-  padding: 0 12px;
+  height: 48px;
+  padding: 0 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 15px;
   background: transparent;
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 600;
+  color: var(--fg);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 500;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
@@ -95,19 +90,32 @@
   background: var(--hover);
 }
 
+/* Inside the menu's rounded edge. */
 .item:focus-visible {
-  outline: 2px solid var(--accentText);
-  outline-offset: -2px;
+  outline-offset: -3px;
 }
 
 .tag {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 400;
-  color: var(--muted);
+  color: var(--dim);
 }
 
-.logOut,
-.logOut:hover {
-  color: var(--err);
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@media (max-width: 899px) {
+  .streak {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu {
+    animation: none;
+  }
 }

@@ -15,8 +15,17 @@ npm run preview  # serve the production build
 ## Layout
 
 - `src/index.css`: design tokens (light and dark themes) and base styles
-- `src/lib/`: app-wide state such as the theme
-- `src/components/`: shared UI (header, footer, buttons, critters, ChoiceBet)
+- `src/lib/`: app-wide state such as the theme and the member's animal
+  (`animal.ts`), and how a subject is drawn (`subject.ts`)
+- `src/components/`: shared UI: header, footer, `Button`, `Switch`,
+  `Segmented`, `Progress`, and the panel and tile surfaces in
+  `panel.module.css`. `Critter` and `ChoiceBet` belong to pages not yet
+  redesigned
+- `src/components/pixel/`: the pixel art. `AnimalArt` draws an animal,
+  `CoursePicture` a course's picture, `PeekingCard` a card with an animal at
+  its top edge, and `PixelArt` anything else in `art/`. Import only the `art/`
+  files a page draws
+- `scripts/pixel-art.mjs`: copies `art/` from the design's source file
 - `src/pages/landing/`: the public landing page, one file per section
 - `src/data/`: static content used by the pages
 

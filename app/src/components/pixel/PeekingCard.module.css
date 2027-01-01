@@ -1,0 +1,57 @@
+.root {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  padding-top: 128px;
+}
+
+/* The frog's head is shorter than the rabbit's ears. */
+.frog {
+  padding-top: 118px;
+}
+
+.sitting {
+  max-width: 500px;
+  padding-top: 0;
+}
+
+/* The card covers the chin. */
+.head {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 80px);
+}
+
+.whole {
+  width: 144px;
+  margin: 0 auto -2px;
+}
+
+.card {
+  position: relative;
+  padding: 34px 40px 36px;
+  border: 2px solid var(--edge);
+  border-radius: 30px;
+  background: var(--page);
+}
+
+.paw {
+  position: absolute;
+  top: -18px;
+  width: 50px;
+  height: 30px;
+}
+
+.left {
+  left: calc(50% - 150px);
+}
+
+.right {
+  left: calc(50% + 100px);
+}
+
+@media (max-width: 899px) {
+  .card {
+    padding: 28px 22px 22px;
+  }
+}

@@ -10,7 +10,7 @@ import { usePageTitle } from '../../lib/title'
 import CourseCard from './CourseCard'
 import CourseRow from './CourseRow'
 import { LENGTHS, useCatalogFilters } from './filters'
-import Segmented from './Segmented'
+import Segmented from '../../components/Segmented'
 import styles from './Catalog.module.css'
 
 export default function Catalog() {
@@ -94,12 +94,14 @@ export default function Catalog() {
         </div>
         <div class={styles.refine}>
           <Segmented
+            size="sm"
             label="Level"
             value={filters.level()}
             onChange={filters.setLevel}
             options={[{ value: undefined, label: 'Any' }, ...LEVELS.map((l) => ({ value: l.id, label: l.label }))]}
           />
           <Segmented
+            size="sm"
             label="Length"
             value={filters.length()?.id}
             onChange={filters.setLength}
@@ -107,6 +109,7 @@ export default function Catalog() {
           />
           <Show when={member()}>
             <Segmented
+              size="sm"
               label="Enrollment"
               hideLabel
               value={filters.unenrolled()}

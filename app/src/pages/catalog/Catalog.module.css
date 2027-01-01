@@ -123,9 +123,9 @@
 }
 
 .chip[aria-checked='true'] {
-  border-color: var(--seg);
-  background: var(--seg);
-  color: var(--onSeg);
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--onfg);
 }
 
 .chip:focus-visible {

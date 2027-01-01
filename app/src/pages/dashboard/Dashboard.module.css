@@ -138,7 +138,7 @@
 }
 
 .kpiSub.highlight {
-  color: var(--tomato);
+  color: var(--dist-t);
 }
 
 /* Shared section header */
@@ -297,8 +297,8 @@
 }
 
 .toggleOption[aria-checked='true'] {
-  background: var(--seg);
-  color: var(--onSeg);
+  background: var(--fg);
+  color: var(--onfg);
 }
 
 .toggleOption:focus-visible {
@@ -350,7 +350,7 @@
 }
 
 .you .rank {
-  color: var(--tomato);
+  color: var(--dist-t);
 }
 
 .you .boardName {

@@ -2,250 +2,129 @@
   position: sticky;
   top: 0;
   z-index: 20;
-  height: 64px;
-  background: var(--glass);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-bottom: 1px solid var(--line);
+  background: var(--page);
+  box-shadow: 0 1px 0 transparent;
+}
+
+.edge {
+  box-shadow: 0 1px 0 var(--edge);
+}
+
+/* See useHeaderScroll for what each place means. */
+.rest {
+  position: relative;
+}
+
+.show,
+.gone {
+  transition: transform 0.22s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.away,
+.gone {
+  transform: translateY(calc(-100% - 2px));
+}
+
+/* Never out of sight while the keyboard or the account menu is in it. */
+.header:has(:focus-visible),
+.header:has([aria-expanded='true']) {
+  transform: none;
 }
 
 .inner {
   max-width: var(--page-max);
-  height: 100%;
+  height: 83px;
   margin: 0 auto;
   padding: 0 var(--page-pad);
   display: flex;
   align-items: center;
-  gap: 34px;
+  gap: 32px;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.logo {
+  margin-right: auto;
 }
 
 .nav {
-  position: relative;
   display: flex;
-  gap: 2px;
+  gap: inherit;
 }
 
-/* The current page's pill, placed under its item by Header.tsx. */
-.pill {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  border-radius: 9999px;
-  background: var(--fill);
-  pointer-events: none;
-}
-
-.pill.animated {
-  transition:
-    transform 240ms cubic-bezier(0.2, 0, 0, 1),
-    width 240ms cubic-bezier(0.2, 0, 0, 1);
-}
-
-.navItem {
-  position: relative;
-  height: 32px;
-  padding: 0 14px;
-  display: inline-flex;
-  align-items: center;
-  border-radius: 9999px;
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-  text-decoration: none;
-  color: var(--muted);
-  transition: background-color 0.15s var(--ease), color 240ms;
-}
-
+.navItem,
 .navItem:hover {
-  background: var(--hover);
-  color: var(--ink);
-}
-
-/* The pill is the marked item's background. */
-.navItem[aria-current] {
-  background: transparent;
-  color: var(--onFill);
-}
-
-.spacer {
-  flex: 1;
-}
-
-.actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.themeToggle {
-  height: 32px;
-  padding: 0 12px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border: 1.5px solid var(--line3);
-  border-radius: 9999px;
-  background: transparent;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.themeToggle:hover {
-  background: var(--hover);
-}
-
-.themeIcon {
-  width: 10px;
-  height: 10px;
-  border-radius: 9999px;
-  border: 1.5px solid var(--stroke);
-  background: linear-gradient(90deg, var(--ink) 50%, transparent 50%);
-}
-
-.compactCta {
-  padding: 0 16px;
-}
-
-/* Two bars that cross into an ✕ while the menu is open. */
-.menuButton {
-  position: relative;
-  width: 44px;
   height: 44px;
-  flex: none;
-  padding: 0;
-  border: 1.5px solid var(--line3);
-  border-radius: 9999px;
-  background: transparent;
-  cursor: pointer;
-}
-
-.menuButton:hover {
-  background: var(--hover);
-}
-
-.bar {
-  position: absolute;
-  left: 13px;
-  top: 17px;
-  width: 16px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--ink);
-  transition: transform 0.2s var(--ease);
-}
-
-.bar + .bar {
-  top: 23px;
-}
-
-.menuButtonOpen .bar {
-  transform: translateY(3px) rotate(45deg);
-}
-
-.menuButtonOpen .bar + .bar {
-  transform: translateY(-3px) rotate(-45deg);
-}
-
-.menu {
-  position: absolute;
-  top: 64px;
-  left: 0;
-  right: 0;
-  display: flex;
-  flex-direction: column;
-  padding: 4px var(--page-pad) 20px;
-  border-bottom: 1px solid var(--line);
-  background: var(--paper);
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.12);
-  animation: fade 0.16s var(--ease);
-}
-
-.menuNav {
-  display: flex;
-  flex-direction: column;
-}
-
-.menuItem {
-  height: 56px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--line);
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -0.4px;
+  color: var(--fg);
   text-decoration: none;
-  color: var(--muted);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 8px;
 }
 
-.menuItem:hover,
-.menuItem[aria-current] {
-  color: var(--ink);
+.navItem:hover,
+.navItem[aria-current] {
+  text-decoration-line: underline;
 }
 
-.menuDot {
-  width: 8px;
-  height: 8px;
-  border-radius: 9999px;
-  background: var(--tomato);
-  opacity: 0;
+.theme {
+  margin: 0 -8px;
 }
 
-.menuItem[aria-current] .menuDot {
-  opacity: 1;
+.logIn {
+  height: 48px;
+  padding: 0 22px;
+  border-radius: 15px;
+  font-size: inherit;
 }
 
-.menuRow {
-  height: 56px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+@media (max-width: 899px) {
+  .inner {
+    height: 68px;
+    gap: 14px;
+    font-size: 15px;
+  }
+
+  /* The footer has it instead. */
+  .theme {
+    display: none;
+  }
+
+  .logIn {
+    height: 44px;
+    padding: 0 14px;
+  }
 }
 
-.menuLabel {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--muted);
+/* Narrower than the design's phone, tighter, so the nav keeps to the gutters. */
+@media (max-width: 389px) {
+  .inner {
+    gap: 10px;
+  }
+
+  .logIn {
+    padding: 0 12px;
+  }
 }
 
-.themeToggle.menuTheme {
-  height: 40px;
-  padding: 0 14px;
-  font-size: 14px;
+/* Where each nav would no longer fit beside the logo. */
+@media (max-width: 374px) {
+  .guest .spare {
+    display: none;
+  }
 }
 
-@keyframes fade {
-  from {
-    opacity: 0;
+@media (max-width: 353px) {
+  .member .spare {
+    display: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pill.animated,
-  .navItem,
-  .bar {
+  .show,
+  .gone {
     transition: none;
-  }
-
-  .menu {
-    animation: none;
-  }
-}
-
-@media (min-width: 861px) {
-  .compact,
-  .menu {
-    display: none;
-  }
-}
-
-@media (max-width: 860px) {
-  .nav,
-  .wide {
-    display: none;
   }
 }
