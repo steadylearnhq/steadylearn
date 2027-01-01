@@ -127,8 +127,8 @@ export type CourseDetail = Course & {
   enrollment?: CourseEnrollment
 }
 
-// The pages the API does not serve yet (landing, pricing and the dashboard's
-// placeholders) still read this copy of the catalog. The API's seed migration
+// The pages the API does not serve yet (landing, pricing and the
+// subscription's plans) still read this copy of the catalog. The API's seed migration
 // holds the same courses; retire this once those pages fetch it.
 export const COURSES: Course[] = [
   {
@@ -302,8 +302,6 @@ export const COURSES: Course[] = [
 ]
 
 export const coursesIn = (domain: DomainId) => COURSES.filter((c) => c.domain === domain)
-
-export const courseById = (id: string | undefined) => COURSES.find((c) => c.id === id)
 
 export const TOTAL_LESSONS = COURSES.reduce((sum, c) => sum + c.lessonCount, 0)
 
