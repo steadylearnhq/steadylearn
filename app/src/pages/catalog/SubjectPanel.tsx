@@ -17,7 +17,7 @@ type SubjectPanelProps = {
   folding: boolean
   open: boolean
   onToggle: () => void
-  /** The only subject on the page, which lays its courses out in two columns where they fit. */
+  /** The only subject on the page, which lays its courses out in as many columns as fit. */
   alone: boolean
 }
 
