@@ -37,15 +37,20 @@ export const setTheme = store.setTheme
 
 const toggle = () => setTheme(theme() === 'dark' ? 'light' : 'dark')
 
-// The reveal on screen, and the button it spreads from.
-let reveal: { transition: ViewTransition; from: Element } | undefined
+let reveal: ViewTransition | undefined
+// The control the last reveal spread from.
+let control: Element | undefined
 
-/** Chrome and Safari send a press during a transition to <html>, not to what is under it, so this hands the button's own back to it. */
+/**
+ * Chrome and Safari send a press that begins during a transition to <html>, not
+ * to what is under it, so this hands the control's own back to it. It listens on
+ * after the reveal, since a press can be let go once that is over.
+ */
 function pressAgain(e: MouseEvent) {
-  if (!reveal || e.target !== document.documentElement) return
-  const box = reveal.from.getBoundingClientRect()
+  if (!control || e.target !== document.documentElement) return
+  const box = control.getBoundingClientRect()
   const inside = e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom
-  if (inside) toggleTheme(reveal.from)
+  if (inside) toggleTheme(control)
 }
 
 /**
@@ -67,18 +72,17 @@ export function toggleTheme(from: Element) {
   root.style.setProperty('--reveal-at', `${x}px ${y}px`)
   root.style.setProperty('--reveal-radius', `${radius}px`)
   root.dataset.themeReveal = ''
-  root.addEventListener('click', pressAgain)
+  root.addEventListener('click', pressAgain) // the same listener each time, so only ever one
+  control = from
 
   // The browser runs `toggle` a moment later, and still does when another press
   // cuts this transition short, so each press reads the theme the last one set.
   const transition = document.startViewTransition(toggle)
-  reveal = { transition, from }
+  reveal = transition
   // Rejects when the transition is cut short or the tab is hidden; the theme has switched all the same.
   transition.ready.catch(() => {})
   void transition.finished.finally(() => {
-    if (reveal?.transition !== transition) return
-    reveal = undefined
-    root.removeEventListener('click', pressAgain)
+    if (reveal !== transition) return
     delete root.dataset.themeReveal
     root.style.removeProperty('--reveal-at')
     root.style.removeProperty('--reveal-radius')
