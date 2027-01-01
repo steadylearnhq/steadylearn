@@ -29,6 +29,7 @@
 }
 
 .name {
+  margin: 0;
   font-size: 26px;
   line-height: 1.1;
   font-weight: 600;

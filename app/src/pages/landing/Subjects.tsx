@@ -19,7 +19,7 @@ export default function Subjects() {
           const { animal, vars } = subject(d.id)
           return (
             <a href={`/catalog?domain=${d.id}`} class={`${styles.tile} ${styles[shape]}`} style={vars}>
-              <span class={styles.name}>{d.name}</span>
+              <h2 class={styles.name}>{d.name}</h2>
               <span class={styles.count}>{plural(coursesIn(d.id).length, 'course')}</span>
               <PixelArt art={ANIMALS[animal]} size={ANIMAL_SIZE[shape]} class={styles.animal} />
             </a>
