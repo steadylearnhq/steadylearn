@@ -10,7 +10,7 @@ import { usePageTitle } from '../../lib/title'
 import CourseCard from './CourseCard'
 import CourseRow from './CourseRow'
 import { LENGTHS, useCatalogFilters } from './filters'
-import Segmented from './Segmented'
+import Segmented from '../../components/Segmented'
 import styles from './Catalog.module.css'
 
 export default function Catalog() {

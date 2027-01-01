@@ -7,7 +7,7 @@ import { user } from '../../lib/auth'
 import { lessonHref } from '../../lib/lessons'
 import { loadMyCourses, type MyCourse } from '../../lib/myCourses'
 import { usePageTitle } from '../../lib/title'
-import Segmented from '../catalog/Segmented'
+import Segmented from '../../components/Segmented'
 import styles from './MyCourses.module.css'
 
 type Filter = 'progress' | 'all' | 'finished'

@@ -1,0 +1,51 @@
+.switch {
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  cursor: pointer;
+}
+
+.switch:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.track {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 60px;
+  height: 36px;
+  border-radius: 18px;
+  background: var(--off);
+  transition: background-color 0.15s;
+}
+
+.track::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 28px;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--knob);
+  transition: transform 0.15s;
+}
+
+.on {
+  background: var(--fg);
+}
+
+.on::after {
+  transform: translateX(24px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track,
+  .track::after {
+    transition: none;
+  }
+}

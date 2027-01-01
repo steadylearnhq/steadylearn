@@ -1,0 +1,18 @@
+.track {
+  display: block;
+  height: 8px;
+  border-radius: 5px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.lg {
+  height: 10px;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--sub-g, var(--dist-g));
+}

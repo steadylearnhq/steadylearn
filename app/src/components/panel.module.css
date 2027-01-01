@@ -1,0 +1,40 @@
+/* The design's surfaces, to use as they are or to extend with `composes`.
+   Padding is the page's: the design gives each panel its own. */
+
+.panel {
+  min-width: 0;
+  border-radius: 30px;
+  background: var(--sun);
+}
+
+/* In the colour of the subject around it. */
+.subject {
+  composes: panel;
+  background: var(--sub-bg, var(--dist-bg));
+}
+
+.outlined {
+  composes: panel;
+  border: 2px solid var(--edge);
+  background: var(--page);
+}
+
+/* A row or card on a panel. */
+.tile {
+  min-width: 0;
+  border-radius: 20px;
+  background: var(--card);
+}
+
+/* A tile, panel or card that is itself a link or a button. */
+.pressable {
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pressable:hover {
+  color: inherit;
+  box-shadow: 0 0 0 3px var(--fg);
+}

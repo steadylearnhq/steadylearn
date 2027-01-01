@@ -9,7 +9,7 @@ type SegmentedProps<T> = {
   /** Names the group for screen readers only. */
   hideLabel?: boolean
   options: Option<T>[]
-  /** `sm` sits in the catalog's filter bar; `md` stands on its own in a page head. */
+  /** `md` is the design's; `sm` is for the old catalog's filter bar. */
   size?: 'sm' | 'md'
   value: T
   onChange: (value: T) => void

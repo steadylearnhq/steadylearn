@@ -5,11 +5,10 @@
   gap: 8px;
   white-space: nowrap;
   border: 0;
-  border-radius: 9999px;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.15s var(--ease), color 0.15s var(--ease), border-color 0.15s var(--ease);
+  transition: background-color 0.15s var(--ease);
 }
 
 .button:disabled {
@@ -17,97 +16,111 @@
   pointer-events: none;
 }
 
-.button:focus-visible {
-  outline: 2px solid var(--accentText);
-  outline-offset: 2px;
-}
-
 .xs {
   height: 36px;
-  padding: 0 18px;
-  font-size: 13px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 500;
 }
 
 .sm {
-  height: 36px;
+  height: 44px;
   padding: 0 18px;
-  font-size: 14px;
+  border-radius: 15px;
+  font-size: 17px;
+  font-weight: 500;
 }
 
 .md {
-  height: 40px;
-  padding: 0 22px;
-  font-size: 14px;
+  height: 48px;
+  padding: 0 20px;
+  border-radius: 16px;
+  font-size: 17px;
 }
 
 .lg {
-  height: 48px;
+  height: 56px;
   padding: 0 28px;
-  font-size: 16px;
+  border-radius: 18px;
+  font-size: var(--text);
 }
 
-.primary {
-  background: var(--tomato);
-  color: #fff;
+.plain.lg {
+  padding: 0 22px;
+}
+
+/* Each hover repeats the text colour, since a link's own hover changes it. */
+.primary,
+.primary:hover {
+  background: var(--fg);
+  color: var(--onfg);
 }
 
 .primary:hover {
-  background: oklch(0.58 0.2 35);
-  color: #fff;
+  background: var(--fghover);
 }
 
-.outline {
-  border: 2px solid var(--stroke);
+.soft,
+.soft:hover {
+  background: var(--sun);
+  color: var(--fg);
+}
+
+.plain,
+.plain:hover {
   background: transparent;
-  color: var(--ink);
+  color: var(--fg);
 }
 
-.outline:hover {
+.soft:hover,
+.plain:hover {
   background: var(--hover);
-  color: var(--ink);
 }
 
-.outline.lg {
-  padding: 0 24px;
+.card,
+.card:hover {
+  background: var(--card);
+  color: var(--fg);
 }
 
-.ghost {
-  background: transparent;
-  color: var(--ink);
+.card:hover {
+  background: var(--whover);
 }
 
-.ghost:hover {
-  background: var(--hover);
-  color: var(--ink);
-}
-
-.ghost.sm {
-  padding: 0 16px;
-}
-
-.outline.xs,
-.dangerOutline.xs {
-  padding: 0 16px;
-  border-width: 1.5px;
-}
-
-.danger {
-  background: var(--err);
+.pink,
+.pink:hover {
+  background: var(--pink);
   color: #fff;
+  font-weight: 600;
+}
+
+.pink:hover {
+  background: var(--pinkhover);
+}
+
+.danger,
+.danger:hover {
+  background: var(--bad);
+  color: var(--onfg);
 }
 
 .danger:hover {
-  background: color-mix(in oklch, var(--err), black 10%);
-  color: #fff;
+  background: color-mix(in srgb, var(--bad), var(--fg) 15%);
 }
 
-.dangerOutline {
-  border: 2px solid var(--err);
-  background: transparent;
-  color: var(--err);
+.dangerOutline,
+.dangerOutline:hover {
+  background: var(--sun);
+  color: var(--bad);
 }
 
 .dangerOutline:hover {
   background: var(--hover);
-  color: var(--err);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
 }
