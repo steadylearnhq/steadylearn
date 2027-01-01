@@ -204,12 +204,20 @@ func requireAccess(db *gorm.DB, userId uuid.UUID, course catalogCourse) error {
 	return nil
 }
 
+// ensureUser creates the learner's local row if it is missing: a valid token is
+// all it takes to be a learner, and the row exists to hold what hangs off them.
+func ensureUser(tx *gorm.DB, userId uuid.UUID) error {
+	user := models.User{BaseModel: models.BaseModel{Id: userId}}
+	if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&user).Error; err != nil {
+		return fmt.Errorf("failed to set up user: %w", err)
+	}
+	return nil
+}
+
 // Enroll enrolls the learner in a course in the catalog, and reports whether
 // they were not enrolled before. Enrolling again is a no-op. A course that is
-// not free needs a subscription that gives access.
-//
-// The learner's local row is created if it is missing: a valid token is all
-// it takes to be a learner, and the row exists to hold what hangs off them.
+// not free needs a subscription that gives access. A course they had saved for
+// later no longer is.
 func Enroll(ctx context.Context, userId uuid.UUID, slug string) (schemas.CourseEnrollmentSchema, bool, error) {
 	created := false
 	err := core.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
@@ -221,9 +229,8 @@ func Enroll(ctx context.Context, userId uuid.UUID, slug string) (schemas.CourseE
 			return err
 		}
 
-		user := models.User{BaseModel: models.BaseModel{Id: userId}}
-		if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&user).Error; err != nil {
-			return fmt.Errorf("failed to set up user: %w", err)
+		if err := ensureUser(tx, userId); err != nil {
+			return err
 		}
 
 		enrollment := models.Enrollment{BaseModel: models.BaseModel{Id: uuid.New()}, UserId: userId, CourseId: course.Id}
@@ -232,7 +239,7 @@ func Enroll(ctx context.Context, userId uuid.UUID, slug string) (schemas.CourseE
 			return fmt.Errorf("failed to enroll: %w", result.Error)
 		}
 		created = result.RowsAffected > 0
-		return nil
+		return removeSaved(tx, userId, course.Id)
 	})
 	if err != nil {
 		return schemas.CourseEnrollmentSchema{}, false, err
@@ -245,20 +252,23 @@ func Enroll(ctx context.Context, userId uuid.UUID, slug string) (schemas.CourseE
 // Unenroll takes the learner out of a course in the catalog. Their progress
 // stays with the old enrollment, so enrolling again starts afresh. Unenrolling
 // from a course they are not taking is a no-op.
+//
+// It also removes the course from their saved ones: a save that raced with
+// enrolling can leave a row behind, which must not come back now.
 func Unenroll(ctx context.Context, userId uuid.UUID, slug string) error {
-	db := core.DB.WithContext(ctx)
+	return core.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		course, err := findCatalogCourse(tx, slug)
+		if err != nil {
+			return err
+		}
 
-	course, err := findCatalogCourse(db, slug)
-	if err != nil {
-		return err
-	}
-
-	err = db.Exec(`UPDATE enrollments SET deleted_at = now() WHERE user_id = ? AND course_id = ? AND deleted_at IS NULL`,
-		userId, course.Id).Error
-	if err != nil {
-		return fmt.Errorf("failed to unenroll: %w", err)
-	}
-	return nil
+		err = tx.Exec(`UPDATE enrollments SET deleted_at = now() WHERE user_id = ? AND course_id = ? AND deleted_at IS NULL`,
+			userId, course.Id).Error
+		if err != nil {
+			return fmt.Errorf("failed to unenroll: %w", err)
+		}
+		return removeSaved(tx, userId, course.Id)
+	})
 }
 
 // CompleteLesson marks a lesson done for a learner enrolled in its course, and
