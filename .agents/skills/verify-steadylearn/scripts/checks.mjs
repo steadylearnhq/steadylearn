@@ -1,16 +1,25 @@
 // One check per feature, walked through as a person would. `it` throws when
 // something isn't there in time; the runner also fails a check on page errors
 // and on calls the stand-in has no answer for.
-import { equal, ok } from 'node:assert/strict'
+import { deepEqual, equal, ok } from 'node:assert/strict'
 import { MEMBER } from './stand-in.mjs'
 
 const COURSE = 'replication-consensus', PAGE = `/courses/${COURSE}`, TITLE = 'Replication & consensus'
 const subscriber = { member: true, subscribed: true }
 const taking = (n) => ({ ...subscriber, enrolled: { [COURSE]: n } })
+const saving = { member: true, gates: { flag_course_bookmarking: true } }
 const at = (page, path) => page.waitForURL((url) => url.pathname + url.search === path)
 const h1 = (page, name) => page.getByRole('heading', { level: 1, name }).waitFor()
 const link = (page, name) => page.getByRole('main').getByRole('link', { name, exact: typeof name === 'string' }).first()
 const button = (page, name) => page.getByRole('button', { name, exact: true })
+const saveButton = (page, inactive = false) => page.locator(`#save-${COURSE}[aria-disabled=${inactive}]`)
+/** Keeps calls to `url` waiting until the function it answers with is called. */
+const hold = async (page, url) => {
+  let release
+  const held = new Promise((resolve) => (release = resolve))
+  await page.route(url, (route) => held.then(() => route.fallback()))
+  return release
+}
 const background = (page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
 
 export const CHECKS = {
@@ -61,6 +70,87 @@ export const CHECKS = {
     await button(page, 'Send feedback').click()
     await page.getByRole('dialog').waitFor({ state: 'detached' })
     equal(state.feedback[COURSE].rating, 4)
+  },
+  async 'save: a paid course, by keyboard, and take it back'(open) {
+    const { page, state } = await open(PAGE, saving)
+    const focused = () => saveButton(page).evaluate((b) => b === document.activeElement)
+    const release = await hold(page, '**/saved')
+    await button(page, 'Save for later').and(saveButton(page)).focus()
+    await page.keyboard.press('Space')
+    await button(page, 'Saved').and(saveButton(page, true)).waitFor()
+    await page.keyboard.press('Space') // one change at a time, so this does nothing
+    deepEqual(state.saved, [])
+    release()
+    await saveButton(page).waitFor()
+    deepEqual(state.saved, [COURSE])
+    ok(await focused())
+    equal(await saveButton(page).getAttribute('aria-pressed'), 'true')
+    await page.reload()
+    await button(page, 'Saved').focus()
+    await saveButton(page).waitFor()
+    await page.keyboard.press('Enter')
+    await button(page, 'Save for later').waitFor()
+    await saveButton(page).waitFor()
+    ok(await focused())
+    deepEqual(state.saved, [])
+    equal(state.calls.filter((c) => c.endsWith('/saved')).length, 2)
+    await page.reload()
+    await button(page, 'Save for later').waitFor()
+  },
+  async 'save: starting the course takes it off'(open) {
+    const { page, state } = await open(PAGE, { ...saving, subscribed: true })
+    await button(page, 'Save for later').and(saveButton(page)).click()
+    await button(page, 'Saved').waitFor()
+    await button(page, 'Start the course').click()
+    await at(page, `${PAGE}/lessons/l1/1`)
+    deepEqual(state.saved, [])
+    await page.goBack()
+    await link(page, 'Continue').waitFor()
+    equal(await button(page, /^Save/).count(), 0)
+  },
+  async 'save: a failed change goes back and says so'(open) {
+    const { page, state } = await open(PAGE, { ...saving, saved: [COURSE], fail: [`DELETE /v1${PAGE}/saved`] })
+    const failure = page.getByText("That didn't save. Try again.")
+    await button(page, 'Saved').and(saveButton(page)).click()
+    await failure.waitFor()
+    await button(page, 'Saved').waitFor()
+    await failure.waitFor({ state: 'detached' })
+    state.fail.length = 0
+    await button(page, 'Saved').click()
+    await button(page, 'Save for later').waitFor()
+    equal(await failure.count(), 0)
+  },
+  async 'save: a course started elsewhere catches up'(open) {
+    const { page, state } = await open(PAGE, { ...saving, subscribed: true })
+    await button(page, 'Save for later').and(saveButton(page)).waitFor()
+    state.done.set(COURSE, new Set(['l1']))
+    await button(page, 'Save for later').click()
+    await link(page, 'Continue').waitFor()
+    equal(await button(page, /^Save/).count(), 0)
+    equal(await page.getByText("That didn't save. Try again.").count(), 0)
+  },
+  async 'save: the button holds its place while the catalog loads'(open) {
+    const { page, state } = await open(PAGE, { ...saving, saved: [COURSE] })
+    const release = await hold(page, '**/v1/catalog')
+    await page.reload()
+    await button(page, 'Save for later').and(saveButton(page, true)).waitFor()
+    const before = await saveButton(page, true).boundingBox()
+    release()
+    await button(page, 'Saved').waitFor()
+    deepEqual(await saveButton(page).boundingBox(), before)
+    state.fail.push('GET /v1/catalog')
+    await page.reload()
+    await page.waitForLoadState('networkidle')
+    equal(await button(page, /^Save/).count(), 0)
+  },
+  async 'save: only for a member who can, with the gate on'(open) {
+    const { gates } = saving
+    for (const options of [{ member: true }, { gates }, { ...taking(2), gates }, { ...saving, saved: null }]) {
+      const { page, state } = await open(PAGE, options)
+      await page.waitForLoadState('networkidle') // the catalog and the gate are in
+      equal(await button(page, /^Save/).count(), 0)
+      ok(!state.calls.some((c) => c.endsWith('/saved')))
+    }
   },
   async 'lesson: every stage, then finish'(open) {
     const { page, state } = await open(`${PAGE}/lessons/l3`, taking(2))
@@ -155,6 +245,7 @@ export const PAGES = {
   'catalog-cards': ['/catalog?view=cards', taking(4)],
   'catalog-error': ['/catalog', { fail: ['GET /v1/catalog'] }],
   course: [PAGE, { gates: { course_previews: true } }],
+  'course-saved': [PAGE, { ...saving, saved: [COURSE], gates: { ...saving.gates, course_previews: true } }],
   'course-enrolled': [PAGE, taking(4)],
   'lesson-learn': [`${PAGE}/lessons/l2/1`, taking(1)],
   'lesson-lab': [`${PAGE}/lessons/l2/2`, taking(1)],
