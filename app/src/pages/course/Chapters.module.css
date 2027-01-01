@@ -26,12 +26,6 @@
   min-width: 0;
 }
 
-.failed {
-  margin: 0;
-  color: var(--bad);
-  font-weight: 500;
-}
-
 .chapter {
   composes: panel from '../../components/panel.module.css';
   padding: 18px;
@@ -197,9 +191,23 @@ button.chapterHead {
   box-shadow: none;
 }
 
-.lessonTitle {
+.lessonText {
   flex: 1;
   min-width: 0;
+}
+
+/* What went wrong with this lesson, under its title. */
+.failed {
+  display: block;
+  margin-top: 4px;
+  color: var(--bad);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.lessonTitle {
+  display: block;
   padding: 0;
   border: 0;
   background: transparent;
@@ -212,10 +220,6 @@ button.chapterHead {
   text-align: left;
   text-decoration: none;
   text-wrap: balance;
-}
-
-.next .lessonTitle {
-  font-weight: 700;
 }
 
 .cover {

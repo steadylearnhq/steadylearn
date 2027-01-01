@@ -12,6 +12,9 @@ import { gate, track } from '../../lib/statsig'
 /** What the page's main button does; a `start` enrolls the member, the others are links. */
 export type CourseAction = { kind: 'start' } | { kind: 'signup' | 'subscribe' | 'continue'; href: string }
 
+/** What didn't work on a lesson: starting the course from it, or saving its mark. */
+type LessonFailure = 'start' | 'save'
+
 const allLessons = (c: CourseDetail) => c.modules.flatMap((m) => m.lessons ?? [])
 
 /** The API's answer to a change on a course that needs a subscription the member doesn't have. */
@@ -115,14 +118,35 @@ export function useCourse(id: () => string) {
   }
 
   const setEnrollment = (enrollment: CourseEnrollment) => setCourse((prev) => prev && { ...prev, enrollment })
-  const [starting, setStarting] = createSignal(false)
+
+  // What went wrong is told where the member acted: on the lesson they picked
+  // or marked, or by the main button. It goes when they try again or move on
+  // to another course.
+  const [failures, setFailures] = createSignal<ReadonlyMap<string, LessonFailure>>(new Map())
+  const setFailure = (code: string, failure: LessonFailure | undefined) =>
+    setFailures((prev) => {
+      const next = new Map(prev)
+      if (failure) next.set(code, failure)
+      else next.delete(code)
+      return next
+    })
   const [startFailed, setStartFailed] = createSignal(false)
-  /** Enrolls the member and opens the lesson they picked, or the first. */
-  const start = async (code = nextLesson()?.code) => {
+  const forgetFailures = () => {
+    setFailures(new Map())
+    setStartFailed(false)
+  }
+  createEffect(on(courseKey, forgetFailures, { defer: true }))
+  /** What failed on a lesson, if anything; a locked course says to subscribe instead. */
+  const failure = (l: Lesson) => (locked() ? undefined : failures().get(l.code))
+
+  const [starting, setStarting] = createSignal(false)
+  /** Enrolls the member and opens the lesson they picked, or the first when they used the main button. */
+  const start = async (picked?: string) => {
     if (starting()) return
     const courseId = id()
+    const code = picked ?? nextLesson()?.code
     setStarting(true)
-    setStartFailed(false)
+    forgetFailures()
     try {
       const made = await enroll(courseId)
       track('course_enroll', { course_id: courseId })
@@ -131,7 +155,9 @@ export function useCourse(id: () => string) {
       if (code) navigate(lessonHref(courseId, code))
     } catch (error) {
       if (paymentRequired(error)) refreshBilling(true)
-      if (courseId === id()) setStartFailed(true)
+      if (courseId !== id()) return
+      if (picked) setFailure(picked, 'start')
+      else setStartFailed(true)
     } finally {
       setStarting(false)
     }
@@ -142,19 +168,21 @@ export function useCourse(id: () => string) {
   // change that fails drops its mark once nothing newer is queued for the
   // lesson, so the lesson falls back to the last enrollment the API sent.
   let changes = Promise.resolve()
-  const [markFailed, setMarkFailed] = createSignal(false)
   const markDone = (code: string, done: boolean) => {
     const courseId = id()
     const key = markKey(courseId, code)
     setMarks((prev) => new Map(prev).set(key, { done, sending: (prev.get(key)?.sending ?? 0) + 1 }))
-    setMarkFailed(false)
+    setFailure(code, undefined)
     changes = changes.then(async () => {
       try {
         const changed = await setLessonDone(courseId, code, done)
-        if (courseId === id()) setEnrollment(changed)
+        if (courseId === id()) {
+          setEnrollment(changed)
+          setFailure(code, undefined)
+        }
       } catch (error) {
         if (paymentRequired(error)) refreshBilling(true)
-        if (courseId === id()) setMarkFailed(true)
+        if (courseId === id()) setFailure(code, 'save')
       } finally {
         setMarks((prev) => {
           const mark = prev.get(key)!
@@ -195,7 +223,6 @@ export function useCourse(id: () => string) {
       const c = findCourse(courseId)
       return c ? [c] : []
     })
-  const domainName = (domain: string) => listed()?.domains.find((d) => d.id === domain)?.name ?? ''
   /** How many courses a subscription covers, once the catalog has loaded. */
   const courseCount = () => listed()?.courses.length
 
@@ -240,7 +267,6 @@ export function useCourse(id: () => string) {
     loaded,
     member: () => !!member(),
     enrolled,
-    access,
     locked,
     doneCount: () => doneCodes().size,
     isDone,
@@ -255,12 +281,11 @@ export function useCourse(id: () => string) {
     starting,
     startFailed,
     markDone,
-    markFailed,
+    failure,
     sendFeedback,
     trailer,
     prerequisites,
     followUps,
-    domainName,
     courseCount,
     chapters,
   }

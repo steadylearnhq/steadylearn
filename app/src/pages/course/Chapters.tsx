@@ -39,11 +39,6 @@ export default function Chapters(props: { course: CourseDetail; page: CourseStat
         </Show>
       </div>
       <div class={styles.list}>
-        <Show when={props.page.markFailed() && !props.page.locked()}>
-          <p class={styles.failed} role="alert">
-            That didn't save. Try again.
-          </p>
-        </Show>
         <For each={props.course.modules}>
           {(m, i) => {
             const open = () => fold().isOpen(i())
@@ -138,25 +133,35 @@ function LessonRow(props: { lesson: Lesson; number: number; page: CourseState })
         </button>
       </Show>
       {/* The link covers the row; a member who isn't enrolled yet enrolls by opening a lesson. */}
-      <Switch fallback={<span class={styles.lessonTitle}>{props.lesson.title}</span>}>
-        <Match when={props.page.lessonLink(props.lesson)}>
-          {(href) => (
-            <A href={href()} class={`${styles.lessonTitle} ${styles.cover}`}>
+      <div class={styles.lessonText}>
+        <Switch fallback={<span class={styles.lessonTitle}>{props.lesson.title}</span>}>
+          <Match when={props.page.lessonLink(props.lesson)}>
+            {(href) => (
+              <A href={href()} class={`${styles.lessonTitle} ${styles.cover}`}>
+                {props.lesson.title}
+              </A>
+            )}
+          </Match>
+          <Match when={props.page.action()?.kind === 'start'}>
+            <button
+              type="button"
+              class={`${styles.lessonTitle} ${styles.cover}`}
+              aria-disabled={props.page.starting()}
+              onClick={() => void props.page.start(props.lesson.code)}
+            >
               {props.lesson.title}
-            </A>
+            </button>
+          </Match>
+        </Switch>
+        <Show when={props.page.failure(props.lesson)}>
+          {(failure) => (
+            <span class={styles.failed} role="alert">
+              <span class="visually-hidden">{props.lesson.title}: </span>
+              {failure() === 'start' ? "That didn't go through." : "That didn't save."} Try again.
+            </span>
           )}
-        </Match>
-        <Match when={props.page.action()?.kind === 'start'}>
-          <button
-            type="button"
-            class={`${styles.lessonTitle} ${styles.cover}`}
-            disabled={props.page.starting()}
-            onClick={() => void props.page.start(props.lesson.code)}
-          >
-            {props.lesson.title}
-          </button>
-        </Match>
-      </Switch>
+        </Show>
+      </div>
       <span class={styles.length}>
         <Show when={props.page.locked()}>
           <Lock />
