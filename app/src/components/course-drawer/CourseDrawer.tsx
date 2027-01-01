@@ -359,11 +359,8 @@ export default function CourseDrawer(props: CourseDrawerProps) {
       <Show when={previewing() && trailer()}>
         {(t) => (
           <CoursePreview
-            courseId={props.course.id}
+            course={props.course}
             source="sheet"
-            title={props.course.title}
-            domain={props.domainName}
-            dot={domainDot(props.course.domain)}
             trailer={t()}
             onClose={() => setPreviewing(false)}
           />

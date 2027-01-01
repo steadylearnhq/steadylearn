@@ -1,7 +1,9 @@
-import { createSignal, onCleanup, onMount, Show } from 'solid-js'
+import { createSignal, onCleanup, onMount, Show, type JSX } from 'solid-js'
 import { Portal } from 'solid-js/web'
 import type { Trailer } from '../../data/catalog'
 import { track } from '../../lib/statsig'
+import { subject } from '../../lib/subject'
+import AnimalArt from '../pixel/AnimalArt'
 import styles from './CoursePreview.module.css'
 
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -14,16 +16,14 @@ const MARKS = [25, 50, 75, 100]
 type Via = 'button' | 'backdrop' | 'esc' | 'other'
 
 type Props = {
-  /** The course's slug, which every preview event carries. */
-  courseId: string
+  /** The course it is of; its slug is on every preview event. */
+  course: { id: string; domain: string; title: string }
   /** Where the preview was opened from. */
   source: 'sheet' | 'course_page'
-  title: string
-  /** The domain's name and dot colour, as the course sheet shows them. */
-  domain: string
-  dot: string
   trailer: Trailer
   onClose: () => void
+  /** What to do next, under the player, such as the page's main button. */
+  children?: JSX.Element
 }
 
 /** 95 seconds as "1:35". */
@@ -57,7 +57,7 @@ export default function CoursePreview(props: Props) {
   const [duration, setDuration] = createSignal(0)
   const [muted, setMuted] = createSignal(false)
   const [failed, setFailed] = createSignal(false)
-  // The caption belongs on the striped placeholder, not over a picture.
+  // Until there is a poster or a frame to show, the course's animal and title stand in.
   const [framed, setFramed] = createSignal(!!props.trailer.posterUrl)
 
   // The trailer's stated length until the video reports its own.
@@ -66,7 +66,7 @@ export default function CoursePreview(props: Props) {
 
   // Analytics: each event once per opening, the marks as playback first passes
   // them, a seek past one included.
-  const base = () => ({ course_id: props.courseId, source: props.source })
+  const base = () => ({ course_id: props.course.id, source: props.source })
   let played = false
   let reached = 0
   let via: Via = 'other'
@@ -191,7 +191,7 @@ export default function CoursePreview(props: Props) {
 
   return (
     <Portal>
-      <div class={styles.scrim} onClick={() => close('backdrop')}>
+      <div class={styles.scrim} style={subject(props.course.domain).vars} onClick={() => close('backdrop')}>
         <div
           ref={panel}
           class={styles.panel}
@@ -202,19 +202,14 @@ export default function CoursePreview(props: Props) {
           onClick={(e) => e.stopPropagation()}
         >
           <div class={styles.head}>
-            <div class={styles.heading}>
-              <div class={styles.meta}>
-                <span class={styles.dot} style={{ background: props.dot }} />
-                <span class={styles.label}>
-                  {props.domain} · preview · {clock(total())}
-                </span>
-              </div>
-              <h2 id="course-preview-title" class={styles.title}>
-                {props.title}
-              </h2>
-            </div>
+            <h2 id="course-preview-title" class={styles.title}>
+              Course preview
+              <span class="visually-hidden">: {props.course.title}</span>
+            </h2>
             <button type="button" class={styles.close} aria-label="Close preview" onClick={() => close('button')}>
-              ✕
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" aria-hidden="true">
+                <path d="M5 5l14 14M19 5L5 19" />
+              </svg>
             </button>
           </div>
 
@@ -244,24 +239,25 @@ export default function CoursePreview(props: Props) {
               onVolumeChange={() => setMuted(video.muted)}
               onError={() => video.getAttribute('src') && setFailed(true)}
             />
-            <Show
-              when={!failed()}
-              fallback={
-                <span class={styles.caption} role="alert">
-                  The preview didn't load.
-                </span>
-              }
-            >
-              <Show when={!playing()}>
-                <div class={styles.big}>
-                  <span class={styles.bigPlay} aria-hidden="true">
-                    ▶
-                  </span>
-                  <Show when={!framed()}>
-                    <span class={styles.caption}>course trailer</span>
+            <Show when={failed() || (!playing() && !framed())}>
+              <div class={styles.still}>
+                <AnimalArt animal={subject(props.course.domain).animal} class={styles.animal} />
+                <div class={styles.stillText}>
+                  <Show
+                    when={failed()}
+                    fallback={<p class={styles.stillTitle}>{props.course.title}</p>}
+                  >
+                    <p class={styles.stillTitle} role="alert">
+                      The preview didn't load.
+                    </p>
                   </Show>
                 </div>
-              </Show>
+              </div>
+            </Show>
+            <Show when={!failed() && !playing() && framed()}>
+              <span class={styles.big}>
+                <PlayIcon size={32} />
+              </span>
             </Show>
           </div>
 
@@ -273,11 +269,12 @@ export default function CoursePreview(props: Props) {
               disabled={failed()}
               onClick={toggle}
             >
-              {playing() ? '❚❚' : '▶'}
+              <Show when={playing()} fallback={<PlayIcon size={24} />}>
+                <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="currentColor" d="M6 4h4v16H6zM14 4h4v16h-4z" />
+                </svg>
+              </Show>
             </button>
-            <span class={styles.time}>
-              {clock(position())} / {clock(total())}
-            </span>
             <div
               ref={timeline}
               class={styles.timeline}
@@ -293,19 +290,33 @@ export default function CoursePreview(props: Props) {
               <span class={styles.track}>
                 <span class={styles.fill} style={{ width: percent() }} />
               </span>
-              <span class={styles.thumb} style={{ left: percent() }} />
             </div>
+            <span class={styles.time}>
+              {clock(position())} / {clock(total())}
+            </span>
             <button
               type="button"
               class={styles.mute}
+              aria-label="Mute"
               aria-pressed={muted()}
               onClick={() => (video.muted = !video.muted)}
             >
-              {muted() ? 'unmute' : 'mute'}
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path fill="currentColor" d="M4 9.5h3.5L12 5.5v13l-4.500-4H4z" />
+                <path d={muted() ? 'M16 9.500l5 5M21 9.500l-5 5' : 'M15.500 9a4.200 4.200 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11'} />
+              </svg>
             </button>
           </div>
+
+          <Show when={props.children}>{(next) => <div class={styles.next}>{next()}</div>}</Show>
         </div>
       </div>
     </Portal>
   )
 }
+
+const PlayIcon = (props: { size: number }) => (
+  <svg width={props.size} height={props.size} viewBox="0 0 24 24" aria-hidden="true">
+    <path fill="currentColor" d="M7 4v16l13-8z" />
+  </svg>
+)

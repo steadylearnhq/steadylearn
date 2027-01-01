@@ -5,7 +5,6 @@ import CoursePreview from '../../components/course-preview/CoursePreview'
 import Critter from '../../components/Critter'
 import {
   domainDot,
-  domainName as ownDomainName,
   formatLength,
   levelLabel,
   plural,
@@ -249,11 +248,8 @@ export default function CoursePage() {
                 <Show when={previewing() && trailer()}>
                   {(t) => (
                     <CoursePreview
-                      courseId={c().id}
+                      course={c()}
                       source="course_page"
-                      title={c().title}
-                      domain={domainName(c().domain) || ownDomainName(c().domain)}
-                      dot={domainDot(c().domain)}
                       trailer={t()}
                       onClose={() => setPreviewing(false)}
                     />
