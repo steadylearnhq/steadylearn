@@ -33,9 +33,8 @@ const store = createRoot(() => {
 })
 
 export const theme = store.theme
-export const setTheme = store.setTheme
 
-const toggle = () => setTheme(theme() === 'dark' ? 'light' : 'dark')
+const toggle = () => store.setTheme(theme() === 'dark' ? 'light' : 'dark')
 
 let reveal: ViewTransition | undefined
 // The control the last reveal spread from.

@@ -5,7 +5,7 @@ import Switch from '../../components/Switch'
 import Toast from '../../components/Toast'
 import { animal, setAnimal } from '../../lib/animal'
 import { signOut, user } from '../../lib/auth'
-import { setTheme, theme } from '../../lib/theme'
+import { theme, toggleTheme } from '../../lib/theme'
 import { usePageTitle } from '../../lib/title'
 import styles from './Account.module.css'
 import AnimalCard from './AnimalCard'
@@ -85,7 +85,7 @@ function Settings() {
           <SubscriptionCard rows={rows} />
           <Card title="Settings">
             <Row value="Dark mode">
-              <Switch label="Dark mode" checked={theme() === 'dark'} onChange={(on) => setTheme(on ? 'dark' : 'light')} />
+              <Switch label="Dark mode" checked={theme() === 'dark'} onChange={(_, from) => toggleTheme(from)} />
             </Row>
           </Card>
           <div class={styles.leave}>
