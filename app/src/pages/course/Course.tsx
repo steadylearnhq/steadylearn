@@ -202,11 +202,11 @@ export default function CoursePage() {
             <Show when={previewing() && trailer()}>
               {(t) => (
                 <CoursePreview course={c()} trailer={t()} onClose={() => setPreviewing(false)}>
-                  {(leaveBy) => (
+                  {(leaveByStart) => (
                     <MainAction
                       page={page}
                       onPress={() => {
-                        leaveBy(enrolled() ? 'continue' : 'start')
+                        leaveByStart()
                         // Enrolling stays on the page, which says if it fails; a link leaves it, and the preview with it.
                         if (page.action()?.kind === 'start') setPreviewing(false)
                       }}
