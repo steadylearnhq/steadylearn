@@ -6,6 +6,7 @@ import { PICTURES } from '../../components/pixel/art/pictures'
 import AnimalArt from '../../components/pixel/AnimalArt'
 import CoursePicture from '../../components/pixel/CoursePicture'
 import Progress from '../../components/Progress'
+import SaveButton from '../../components/SaveButton'
 import { formatLength, plural, type Course } from '../../data/catalog'
 import { subject } from '../../lib/subject'
 import { useAccent } from '../../lib/accent'
@@ -97,10 +98,20 @@ export default function CoursePage() {
                 </Show>
                 <MainAction page={page} />
                 <Show when={trailer()}>
-                  <Button variant="card" size="lg" class={styles.watch} onClick={() => setPreviewing(true)}>
+                  <Button variant="card" size="lg" class={styles.second} onClick={() => setPreviewing(true)}>
                     <Play size={18} />
                     Watch course preview
                   </Button>
+                </Show>
+                <Show when={page.savedCourses()}>
+                  {(saved) => (
+                    <SaveButton
+                      courseId={c().id}
+                      saved={saved().includes(c().id)}
+                      waiting={page.catalogLoading()}
+                      class={styles.second}
+                    />
+                  )}
                 </Show>
                 <Show
                   when={page.startFailed() && !locked()}

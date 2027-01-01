@@ -1,0 +1,16 @@
+.icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+[aria-pressed='true'] > .icon {
+  fill: currentColor;
+}
+
+.waiting {
+  opacity: 0.6;
+  pointer-events: none;
+}
