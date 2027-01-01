@@ -202,9 +202,9 @@
   background: var(--comp-g);
 }
 
-/* While loading: the panels, empty and breathing. */
+/* While loading: the panels, empty and breathing. Nobody's subject is known yet, so they are all grey. */
 .blank {
-  background: var(--sun);
+  --sub-bg: var(--sun);
   animation: breathe 1.6s ease-in-out infinite alternate;
 }
 
