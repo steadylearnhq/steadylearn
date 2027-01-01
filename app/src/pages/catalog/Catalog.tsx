@@ -1,5 +1,5 @@
 import { Navigate, useSearchParams } from '@solidjs/router'
-import { createMemo, createResource, createSignal, For, Match, Show, Switch } from 'solid-js'
+import { createMemo, createResource, For, Match, Show, Switch } from 'solid-js'
 import Button from '../../components/Button'
 import Segmented from '../../components/Segmented'
 import { plural, type Course } from '../../data/catalog'
@@ -14,25 +14,24 @@ import CourseCard from './CourseCard'
 import { useCatalogFilters } from './filters'
 import { CardsIcon, Cross, SearchIcon, SubjectsIcon } from './icons'
 import LevelPicker from './LevelPicker'
+import { isOpened, toggleOpened } from './opened'
 import SubjectPanel from './SubjectPanel'
 import styles from './Catalog.module.css'
 
-/** Every course, by subject or as cards. A course once opened over this page, at ?course=<id>, so those links go to its own. */
+/**
+ * Every course, by subject or as cards. A course once opened over this page, at
+ * ?course=<id>, so once the catalog is in, a link to a course it has goes to
+ * that course's own page. An id it doesn't have is ignored.
+ */
 export default function Catalog() {
-  const [params] = useSearchParams<{ course?: string }>()
-  return (
-    <Show when={params.course} fallback={<Courses />}>
-      {(id) => <Navigate href={`/courses/${encodeURIComponent(id())}`} />}
-    </Show>
-  )
-}
-
-function Courses() {
   usePageTitle('Courses')
   // Asked again on signing in or out, since a member's catalog carries their enrollments.
   const [catalog, { refetch }] = createResource(() => authReady() && (user()?.id ?? 'visitor'), () => fetchCatalog())
   // Reading an errored resource throws, so everything below reads this instead.
   const loaded = () => (catalog.state === 'ready' ? catalog() : undefined)
+
+  const [params] = useSearchParams<{ course?: string }>()
+  const linked = () => loaded()?.courses.find((c) => c.id === params.course)
 
   const enrollments = createMemo(() => new Map((user() && loaded()?.enrollments)?.map((e) => [e.courseId, e])))
   const enrollmentOf = (id: string) => enrollments().get(id)
@@ -47,14 +46,6 @@ function Courses() {
   const alone = () => groups().length === 1
   // Started courses are all in sight, so a finished one is never behind "Show more".
   const folding = () => !alone() && filters.status() !== 'started'
-  // The subjects opened with "Show more", which stay open as the filters change.
-  const [opened, setOpened] = createSignal<ReadonlySet<string>>(new Set())
-  const toggle = (id: string) =>
-    setOpened((prev) => {
-      const next = new Set(prev)
-      if (!next.delete(id)) next.add(id)
-      return next
-    })
   const columns = createMemo(() => (wide() && !alone() ? intoColumns(groups(), folding()) : [groups()]))
   const cards = createMemo(() => mixed(groups()))
   // The first card takes two columns when that leaves no gap in the last row.
@@ -66,128 +57,133 @@ function Courses() {
       : 'No course matches that.'
 
   return (
-    <main class={styles.page}>
-      <h1 class={styles.title}>Courses</h1>
-      {/* Nothing until the stored session is read, so the filters don't move when it turns out to be a member's. */}
-      <Show when={authReady()}>
-        <div class={styles.filters}>
-          <Show when={user()}>
-            <div class={styles.status}>
-              <Segmented
-                label="Progress"
-                hideLabel
-                size="md"
-                value={filters.status()}
-                onChange={filters.setStatus}
-                options={[
-                  { value: 'all', label: 'All' },
-                  { value: 'started', label: 'Started' },
-                  { value: 'new', label: 'Not started' },
-                ]}
-              />
-            </div>
-          </Show>
-          <Show when={filters.domain()}>
-            {(d) => (
-              <button
-                type="button"
-                class={styles.subject}
-                style={subject(d().id).vars}
-                aria-label={`${d().name}, show every subject`}
-                onClick={filters.clearDomain}
-              >
-                {d().name}
-                <Cross />
-              </button>
-            )}
-          </Show>
-          <label class={styles.search} classList={{ [styles.narrower]: !!filters.domain() }}>
-            <SearchIcon />
-            <span class="visually-hidden">Search courses</span>
-            <input
-              type="search"
-              value={filters.query()}
-              onInput={(e) => filters.setQuery(e.currentTarget.value)}
-              placeholder="Search"
-              autocomplete="off"
-              spellcheck={false}
-            />
-          </label>
-          <LevelPicker value={filters.level()} onChange={filters.setLevel} />
-          <div class={styles.view} classList={{ [styles.pushed]: !user() }}>
-            <Segmented
-              label="View"
-              hideLabel
-              size="md"
-              value={filters.view()}
-              onChange={filters.setView}
-              options={[
-                { value: 'subjects', label: 'By subject', icon: SubjectsIcon },
-                { value: 'cards', label: 'Cards', icon: CardsIcon },
-              ]}
-            />
-          </div>
-        </div>
-
-        <span class="visually-hidden" aria-live="polite">
-          <Show when={loaded()}>{plural(filters.filtered().length, 'course')}</Show>
-        </span>
-
-        <Switch>
-          <Match when={catalog.error}>
-            <div role="alert">
-              <p class={styles.message}>The courses didn't load.</p>
-              <Button variant="soft" size="lg" onClick={() => void refetch()}>
-                Try again
-              </Button>
-            </div>
-          </Match>
-          <Match when={!loaded()}>
-            <p class={styles.message} aria-busy="true">
-              Loading courses…
-            </p>
-          </Match>
-          <Match when={filters.filtered().length === 0}>
-            <p class={styles.message}>{nothing()}</p>
-            <Button variant="soft" size="lg" onClick={filters.clear}>
-              Show all courses
-            </Button>
-          </Match>
-          <Match when={filters.view() === 'cards'}>
-            <ul class={styles.cards}>
-              <For each={cards()}>
-                {(course, i) => (
-                  <li classList={{ [styles.lead]: lead() && i() === 0 }}>
-                    <CourseCard course={course} enrollment={enrollmentOf(course.id)} lead={lead() && i() === 0} />
-                  </li>
+    <Show
+      when={linked()}
+      fallback={
+        <main class={styles.page}>
+          <h1 class={styles.title}>Courses</h1>
+          {/* Nothing until the stored session is read, so the filters don't move when it turns out to be a member's. */}
+          <Show when={authReady()}>
+            <div class={styles.filters}>
+              <Show when={user()}>
+                <div class={styles.status}>
+                  <Segmented
+                    label="Progress"
+                    hideLabel
+                    value={filters.status()}
+                    onChange={filters.setStatus}
+                    options={[
+                      { value: 'all', label: 'All' },
+                      { value: 'started', label: 'Started' },
+                      { value: 'new', label: 'Not started' },
+                    ]}
+                  />
+                </div>
+              </Show>
+              <Show when={filters.domain()}>
+                {(d) => (
+                  <button
+                    type="button"
+                    class={styles.subject}
+                    style={subject(d().id).vars}
+                    aria-label={`${d().name}, show every subject`}
+                    onClick={filters.clearDomain}
+                  >
+                    {d().name}
+                    <Cross />
+                  </button>
                 )}
-              </For>
-            </ul>
-          </Match>
-          <Match when={filters.view() === 'subjects'}>
-            <div class={styles.columns}>
-              <For each={columns()}>
-                {(column) => (
-                  <div class={styles.column}>
-                    <For each={column}>
-                      {(group) => (
-                        <SubjectPanel
-                          group={group}
-                          enrollmentOf={enrollmentOf}
-                          folding={folding()}
-                          open={opened().has(group.domain.id)}
-                          onToggle={() => toggle(group.domain.id)}
-                          alone={alone()}
-                        />
-                      )}
-                    </For>
-                  </div>
-                )}
-              </For>
+              </Show>
+              <label class={styles.search} classList={{ [styles.narrower]: !!filters.domain() }}>
+                <SearchIcon />
+                <span class="visually-hidden">Search courses</span>
+                <input
+                  type="search"
+                  value={filters.query()}
+                  onInput={(e) => filters.setQuery(e.currentTarget.value)}
+                  placeholder="Search"
+                  autocomplete="off"
+                  spellcheck={false}
+                />
+              </label>
+              <LevelPicker value={filters.level()} onChange={filters.setLevel} />
+              <div class={styles.view} classList={{ [styles.pushed]: !user() }}>
+                <Segmented
+                  label="View"
+                  hideLabel
+                  value={filters.view()}
+                  onChange={filters.setView}
+                  options={[
+                    { value: 'subjects', label: 'By subject', icon: SubjectsIcon },
+                    { value: 'cards', label: 'Cards', icon: CardsIcon },
+                  ]}
+                />
+              </div>
             </div>
-          </Match>
-        </Switch>
-      </Show>
-    </main>
+
+            <span class="visually-hidden" aria-live="polite">
+              <Show when={loaded()}>{plural(filters.filtered().length, 'course')}</Show>
+            </span>
+
+            <Switch>
+              <Match when={catalog.error}>
+                <div role="alert">
+                  <p class={styles.message}>The courses didn't load.</p>
+                  <Button variant="soft" size="lg" onClick={() => void refetch()}>
+                    Try again
+                  </Button>
+                </div>
+              </Match>
+              <Match when={!loaded()}>
+                <p class={styles.message} aria-busy="true">
+                  Loading courses…
+                </p>
+              </Match>
+              <Match when={filters.filtered().length === 0}>
+                <p class={styles.message}>{nothing()}</p>
+                <Button variant="soft" size="lg" onClick={filters.clear}>
+                  Show all courses
+                </Button>
+              </Match>
+              <Match when={filters.view() === 'cards'}>
+                <ul class={styles.cards}>
+                  <For each={cards()}>
+                    {(course, i) => (
+                      <li classList={{ [styles.lead]: lead() && i() === 0 }}>
+                        <CourseCard course={course} enrollment={enrollmentOf(course.id)} lead={lead() && i() === 0} />
+                      </li>
+                    )}
+                  </For>
+                </ul>
+              </Match>
+              <Match when={filters.view() === 'subjects'}>
+                <div class={styles.columns}>
+                  <For each={columns()}>
+                    {(column) => (
+                      <div class={styles.column}>
+                        <For each={column}>
+                          {(group) => (
+                            <SubjectPanel
+                              group={group}
+                              enrollmentOf={enrollmentOf}
+                              folding={folding()}
+                              open={isOpened(group.domain.id)}
+                              onToggle={() => toggleOpened(group.domain.id)}
+                              alone={alone()}
+                            />
+                          )}
+                        </For>
+                      </div>
+                    )}
+                  </For>
+                </div>
+              </Match>
+            </Switch>
+          </Show>
+        </main>
+      }
+    >
+      {(course) => <Navigate href={`/courses/${course().id}`} />}
+    </Show>
   )
 }
