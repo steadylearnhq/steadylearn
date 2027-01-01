@@ -2,7 +2,7 @@ import { createEffect, createSignal, For, Match, on, Show, Switch } from 'solid-
 import Button from '../../components/Button'
 import { COURSES } from '../../data/catalog'
 import { CHECKOUT_HREF, formatAmount, formatDayLong, formatShortDate, type Payment } from '../../lib/billing'
-import { FREE_COURSE, PRICE } from '../subscription/plans'
+import { FREE_COURSE, PRICE, VAT } from '../subscription/plans'
 import type { Rows } from './Account'
 import styles from './Account.module.css'
 import { Ask, Card, Row } from './Row'
@@ -193,7 +193,7 @@ function Payments(props: {
           <div class={styles.line}>
             <div class={styles.lineText}>
               <p class={styles.value}>Payments</p>
-              <p class={styles.dim}>VAT included</p>
+              <p class={styles.dim}>{VAT}</p>
             </div>
             <Show when={count() > RECENT}>
               <Button variant="soft" size="sm" aria-expanded={showAll()} aria-controls="payments" onClick={() => setShowAll((all) => !all)}>
