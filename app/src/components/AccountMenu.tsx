@@ -1,9 +1,10 @@
 import { A, useLocation } from '@solidjs/router'
-import { createEffect, createResource, createSignal, on, onCleanup, onMount, Show } from 'solid-js'
+import { createEffect, createSignal, on, onCleanup, onMount, Show } from 'solid-js'
 import { animal } from '../lib/animal'
 import type { User } from '../lib/auth'
 import { billing, loadBilling, subscribed } from '../lib/billing'
-import { loadStreak } from '../lib/streak'
+import { enrollmentChanges } from '../lib/catalog'
+import { loadStreak, streak } from '../lib/streak'
 import AnimalArt from './pixel/AnimalArt'
 import styles from './AccountMenu.module.css'
 
@@ -26,8 +27,9 @@ export default function AccountMenu(props: { user: User; onSignOut: () => void }
   // The plan tag reads "free" until the member's billing state says otherwise.
   onMount(() => void loadBilling().catch(() => {}))
 
-  const [streak] = createResource(() => props.user.id, () => loadStreak().catch(() => 0))
-  const streakText = () => (streak.latest ? `${streak.latest} day streak` : undefined)
+  // Again after each change to their enrollments, since doing a lesson can start a streak.
+  createEffect(on([() => props.user.id, enrollmentChanges], () => void loadStreak().catch(() => {})))
+  const streakText = () => (streak() ? `${streak()} day streak` : undefined)
 
   // Closes when the page changes, on Escape, and on a click or focus anywhere else.
   createEffect(on(() => location.pathname, () => setOpen(false), { defer: true }))

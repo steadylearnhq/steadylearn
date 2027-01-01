@@ -1,3 +1,4 @@
+import { createSignal } from 'solid-js'
 import type { Catalog, CourseDetail } from '../data/catalog'
 import { apiGet } from './api'
 import { session } from './auth'
@@ -42,8 +43,14 @@ export async function fetchCourse(id: string): Promise<CourseDetail> {
   )
 }
 
+const [enrollmentChanges, setEnrollmentChanges] = createSignal(0)
+
+/** Counts the times an enrollment has changed, so what is worked out from them can follow (see streak.ts). */
+export { enrollmentChanges }
+
 /** Drops the members' copies of the catalog and of a course, after an enrollment in it changed. */
 export function forgetEnrollment(courseId: string) {
   for (const key of catalogs.keys()) if (key !== VISITOR) catalogs.delete(key)
   for (const key of courses.keys()) if (key.endsWith(`:${courseId}`) && !key.startsWith(`${VISITOR}:`)) courses.delete(key)
+  setEnrollmentChanges((n) => n + 1)
 }
