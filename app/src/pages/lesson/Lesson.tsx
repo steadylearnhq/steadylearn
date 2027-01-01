@@ -3,6 +3,7 @@ import { createEffect, createResource, createSignal, For, Match, Show, Switch } 
 import Button from '../../components/Button'
 import { useAccent } from '../../lib/accent'
 import { ApiError } from '../../lib/api'
+import { loadBilling } from '../../lib/billing'
 import { fetchCatalog } from '../../lib/catalog'
 import { setLessonDone } from '../../lib/enrollments'
 import { fetchLesson, lessonHref, type LessonPage } from '../../lib/lessons'
@@ -68,6 +69,12 @@ export default function Lesson() {
     if (loaded() && stageIndex() === undefined && params.stage !== '1') {
       navigate(lessonHref(params.id, params.code, 1), { replace: true })
     }
+  })
+
+  // Not enrolled, yet allowed in: if the course's page sent them here as locked,
+  // they have subscribed since billing was loaded, so it is asked for again.
+  createEffect(() => {
+    if (status() === 409) void loadBilling(true).catch(() => {})
   })
 
   const courseHref = (l: LessonPage) => `/courses/${encodeURIComponent(l.course.id)}`

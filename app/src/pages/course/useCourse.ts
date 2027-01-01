@@ -9,8 +9,12 @@ import { enroll, leaveFeedback, setLessonDone, type CourseEnrollment, type Feedb
 import { lessonHref } from '../../lib/lessons'
 import { gate, track } from '../../lib/statsig'
 
-/** What the page's main button does; a `start` enrolls the member, the others are links. */
-export type CourseAction = { kind: 'start' } | { kind: 'signup' | 'subscribe' | 'continue'; href: string }
+/**
+ * What the page's main button does; a `start` enrolls the member, the others
+ * are links. `locked` starts a course the member needs a subscription for: it
+ * opens the first lesson, which says so.
+ */
+export type CourseAction = { kind: 'start' } | { kind: 'signup' | 'locked' | 'subscribe' | 'continue'; href: string }
 
 /** What didn't work on a lesson: starting the course from it, or saving its mark. */
 type LessonFailure = 'start' | 'save'
@@ -104,17 +108,22 @@ export function useCourse(id: () => string) {
     if (!c) return undefined
     if (!member()) return { kind: 'signup', href: signupHref() }
     if (finished()) return undefined
-    if (locked()) return { kind: 'subscribe', href: CHECKOUT_HREF }
+    if (locked()) {
+      const first = enrolled() ? undefined : nextLesson()
+      return first ? { kind: 'locked', href: lessonHref(c.id, first.code) } : { kind: 'subscribe', href: CHECKOUT_HREF }
+    }
     if (!access()) return undefined
     if (!enrolled()) return { kind: 'start' }
     const next = nextLesson()
     return next && { kind: 'continue', href: lessonHref(c.id, next.code) }
   }
-  /** Where a lesson leads; undefined when opening it means enrolling first, or access isn't known. */
+  /**
+   * Where a lesson leads; undefined when opening it means enrolling first, or
+   * access isn't known. A locked one opens too, and says what it needs.
+   */
   const lessonLink = (l: Lesson) => {
     if (!member()) return signupHref()
-    if (locked()) return CHECKOUT_HREF
-    return enrolled() ? lessonHref(id(), l.code) : undefined
+    return enrolled() || locked() ? lessonHref(id(), l.code) : undefined
   }
 
   const setEnrollment = (enrollment: CourseEnrollment) => setCourse((prev) => prev && { ...prev, enrollment })

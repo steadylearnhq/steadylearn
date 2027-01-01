@@ -21,9 +21,9 @@ import styles from './Course.module.css'
 
 /**
  * A course's own page, open to everyone. Before enrolling it says what the
- * course covers and starts it, through sign-up for a visitor and through
- * checkout for a member who needs a subscription; after, it is the member's
- * progress through it.
+ * course covers and starts it, through sign-up for a visitor and through the
+ * locked first lesson for a member who needs a subscription; after, it is the
+ * member's progress through it.
  */
 export default function CoursePage() {
   const params = useParams<{ id: string }>()

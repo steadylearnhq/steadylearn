@@ -11,9 +11,9 @@ import styles from './Chapters.module.css'
 
 /**
  * The course's chapters, each with its lessons. A visitor's lessons lead to
- * sign-up and a locked member's to checkout; an enrolled member's open, and
- * the circle beside each marks it done. A chapter whose lessons the API keeps
- * private shows how many it has and doesn't fold.
+ * sign-up; a member's open, and a locked one says what it needs. For an
+ * enrolled member the circle beside each marks it done. A chapter whose
+ * lessons the API keeps private shows how many it has and doesn't fold.
  */
 export default function Chapters(props: { course: CourseDetail; page: CourseState }) {
   const fold = () => props.page.chapters
