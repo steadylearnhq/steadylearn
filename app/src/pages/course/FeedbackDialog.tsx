@@ -2,6 +2,7 @@ import { createSignal, For, onCleanup, onMount, Show } from 'solid-js'
 import { Portal } from 'solid-js/web'
 import Button from '../../components/Button'
 import type { Feedback } from '../../lib/enrollments'
+import { subject } from '../../lib/subject'
 import styles from './FeedbackDialog.module.css'
 
 const FOCUSABLE = 'a[href], button:not([disabled]), textarea, input, [tabindex]:not([tabindex="-1"])'
@@ -9,7 +10,7 @@ const FOCUSABLE = 'a[href], button:not([disabled]), textarea, input, [tabindex]:
 export const RATINGS = ['Poor', 'Fair', 'Good', 'Great', 'Excellent']
 
 type Props = {
-  courseTitle: string
+  course: { domain: string; title: string }
   /** The member's feedback so far, which the form starts from. */
   current?: Feedback
   onClose: () => void
@@ -73,7 +74,7 @@ export default function FeedbackDialog(props: Props) {
 
   return (
     <Portal>
-      <div class={styles.scrim} onClick={() => props.onClose()}>
+      <div class={styles.scrim} style={subject(props.course.domain).vars} onClick={() => props.onClose()}>
         <div
           ref={panel}
           class={styles.dialog}
@@ -84,11 +85,13 @@ export default function FeedbackDialog(props: Props) {
           onClick={(e) => e.stopPropagation()}
         >
           <div class={styles.head}>
-            <span id="feedback-title" class={styles.title}>
-              {props.current ? 'Edit feedback' : 'Leave a feedback'}
-            </span>
+            <h2 id="feedback-title" class={styles.title}>
+              {props.current ? 'Edit feedback' : 'Leave feedback'}
+            </h2>
             <button type="button" class={styles.close} aria-label="Close" onClick={() => props.onClose()}>
-              ×
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" aria-hidden="true">
+                <path d="M5 5l14 14M19 5L5 19" />
+              </svg>
             </button>
           </div>
           <form
@@ -99,7 +102,7 @@ export default function FeedbackDialog(props: Props) {
             }}
           >
             <div class={styles.field}>
-              <span class={styles.label}>How is {props.courseTitle} going? Only the course author sees this.</span>
+              <span class={styles.label}>How is {props.course.title} going? Only the course author sees this.</span>
               <div class={styles.rating}>
                 <div role="radiogroup" aria-label="Rating" class={styles.stars} onMouseLeave={() => setHover(0)}>
                   <For each={RATINGS}>
@@ -144,10 +147,10 @@ export default function FeedbackDialog(props: Props) {
                   That didn't send. Try again.
                 </span>
               </Show>
-              <Button variant="outline" size="lg" class={styles.action} onClick={() => props.onClose()}>
+              <Button variant="soft" size="lg" onClick={() => props.onClose()}>
                 Cancel
               </Button>
-              <Button type="submit" variant="primary" size="lg" class={styles.action} disabled={!rating() || sending()}>
+              <Button type="submit" variant="primary" size="lg" disabled={!rating() || sending()}>
                 {sending() ? 'Sending…' : props.current ? 'Save changes' : 'Send feedback'}
               </Button>
             </div>

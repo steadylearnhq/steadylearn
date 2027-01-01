@@ -1,0 +1,80 @@
+.card {
+  composes: outlined from '../../components/panel.module.css';
+  padding: 24px 24px 26px;
+}
+
+.title {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  text-wrap: balance;
+}
+
+.fold {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  background: var(--sun);
+}
+
+.fold svg {
+  transition: transform 0.18s;
+}
+
+.fold.open svg {
+  transform: rotate(180deg);
+}
+
+.head:hover .fold {
+  background: var(--hover);
+}
+
+.body {
+  margin-top: 20px;
+}
+
+@media (max-width: 1239px) {
+  .card {
+    padding: 20px 18px 22px;
+  }
+}
+
+@media (max-width: 899px) {
+  .fold {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fold svg {
+    transition: none;
+  }
+}

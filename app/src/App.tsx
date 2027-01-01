@@ -58,11 +58,11 @@ function App() {
         <Route component={RequireAuth}>
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/my-courses" component={MyCourses} />
-          <Route path="/courses/:id" component={CoursePage} />
           <Route path="/subscription" component={Subscription} />
         </Route>
-        {/* Open to everyone: members see their progress on the catalog and need the terms as much as visitors do. */}
+        {/* Open to everyone: members see their progress on the catalog and a course, and need the terms as much as visitors do. */}
         <Route path="/catalog" component={Catalog} />
+        <Route path="/courses/:id" component={CoursePage} />
         <Route path="/terms" component={Terms} />
         <Route path="/privacy" component={Privacy} />
         <Route path="*" component={NotFound} />

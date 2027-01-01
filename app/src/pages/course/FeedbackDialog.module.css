@@ -2,62 +2,64 @@
   position: fixed;
   inset: 0;
   z-index: 50;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  background: var(--scrim);
-  animation: fade 0.2s var(--ease);
-}
-
-@keyframes fade {
-  from {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .scrim {
-    animation: none;
-  }
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  overflow: auto;
+  padding: clamp(24px, 8vh, 72px) 24px 24px;
+  background: var(--veil);
+  color: var(--fg);
+  font-size: var(--text);
+  line-height: 1.45;
 }
 
 .dialog {
-  display: flex;
-  flex-direction: column;
-  width: 480px;
+  width: 560px;
   max-width: 100%;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--paper);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.14);
+  padding: 20px 22px 22px;
+  border-radius: 34px;
+  background: var(--pop);
   outline: none;
+  animation: pop 0.14s ease-out;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
 }
 
 .head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 16px;
-  height: 64px;
-  padding: 0 28px;
-  border-bottom: 1px solid var(--line);
+  margin-bottom: 14px;
+  padding-left: 8px;
 }
 
 .title {
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -0.4px;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 23px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
 }
 
 .close {
-  width: 36px;
-  height: 36px;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
   padding: 0;
-  border: 1.5px solid var(--line3);
-  border-radius: 9999px;
-  background: transparent;
-  color: var(--ink);
-  font-size: 16px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--sun);
+  color: inherit;
   cursor: pointer;
 }
 
@@ -68,8 +70,7 @@
 .body {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 24px 28px 28px;
+  gap: 22px;
 }
 
 .field {
@@ -79,70 +80,64 @@
 }
 
 .label {
-  font-size: 14px;
-  color: var(--muted);
+  padding: 0 8px;
 }
 
 .optional {
-  color: var(--faint2);
+  color: var(--dim);
 }
 
 .rating {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: 6px 14px;
+  padding: 0 4px;
 }
 
 .stars {
   display: flex;
-  gap: 4px;
 }
 
 .star {
-  width: 40px;
-  height: 40px;
+  width: 46px;
+  height: 46px;
   padding: 0;
   border: 0;
+  border-radius: 14px;
   background: none;
-  color: var(--line2);
-  font-size: 34px;
+  color: var(--slot);
+  font-size: 36px;
   line-height: 1;
   cursor: pointer;
-  transition: color 0.12s var(--ease);
 }
 
 .star.lit {
-  color: var(--tomato);
-}
-
-.star:focus-visible {
-  outline: 2px solid var(--accentText);
-  outline-offset: 2px;
-  border-radius: 6px;
+  color: var(--sub-g);
 }
 
 .rateLabel {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--muted);
+  color: var(--dim);
 }
 
 .message {
-  min-height: 120px;
-  padding: 12px 14px;
-  border: 1.5px solid var(--line3);
-  border-radius: 10px;
+  min-height: 140px;
+  padding: 14px 18px;
+  border: 2px solid var(--line);
+  border-radius: 18px;
   background: transparent;
-  color: var(--ink);
+  color: inherit;
   font: inherit;
-  font-size: 15px;
-  line-height: 1.5;
   resize: vertical;
   outline: none;
 }
 
+.message::placeholder {
+  color: var(--mut);
+}
+
 .message:focus {
-  border-color: var(--ink);
+  border-color: var(--focus);
 }
 
 .actions {
@@ -153,15 +148,33 @@
   gap: 10px;
 }
 
-/* The design's 44px buttons, between the shared md and lg sizes. */
-.action {
-  height: 44px;
-  font-size: 15px;
-}
-
 .error {
   margin-right: auto;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--err);
+  padding: 0 8px;
+  color: var(--bad);
+  font-weight: 500;
+}
+
+@media (max-width: 899px) {
+  .scrim {
+    padding: 16px 12px;
+  }
+
+  .dialog {
+    padding: 14px;
+  }
+
+  .star {
+    width: 42px;
+  }
+
+  .actions > button {
+    flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog {
+    animation: none;
+  }
 }
