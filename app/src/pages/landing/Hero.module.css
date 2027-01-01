@@ -1,47 +1,36 @@
+/* The title and the text beside it, which goes below once both don't fit. */
 .hero {
   display: flex;
   flex-wrap: wrap;
-  column-gap: 64px;
-  row-gap: 48px;
-  align-items: center;
-  padding: clamp(40px, 7vw, 88px) 0 clamp(48px, 6vw, 80px);
-}
-
-.copy {
-  flex: 1 1 440px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px 56px;
+  padding: clamp(28px, 3.6vw, 52px) 0 clamp(32px, 3.4vw, 48px);
 }
 
 .title {
-  margin: 24px 0 0;
-  font-size: clamp(62px, 16.5vw, 84px);
-  line-height: 1.02;
-  font-weight: 800;
-  letter-spacing: -0.026em;
-  text-wrap: balance;
+  flex: 1 1 620px;
+  max-width: 11em;
+  margin: 0;
+  font-size: clamp(42px, 5.3vw, 84px);
+  line-height: 1.04;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+.side {
+  flex: 0 1 400px;
 }
 
 .lede {
-  margin: clamp(20px, 2.4vw, 28px) 0 0;
-  max-width: 620px;
-  font-size: clamp(17px, 1.6vw, 20px);
-  line-height: 1.5;
-  color: var(--muted);
-  text-wrap: pretty;
+  margin: 0 0 24px;
+  font-size: 20px;
+  color: var(--dim);
+  text-wrap: balance;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: clamp(28px, 3vw, 36px);
-}
-
-@media (max-width: 720px) {
-  .title {
-    line-height: 0.98;
-  }
+  gap: 8px;
 }
