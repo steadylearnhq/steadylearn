@@ -33,6 +33,11 @@
   text-wrap: balance;
 }
 
+/* Focused when its step has no field, only so that it is read out: it isn't a control. */
+.title:focus-visible {
+  outline: 0;
+}
+
 .text,
 .failure,
 .notice {

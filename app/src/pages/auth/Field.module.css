@@ -2,7 +2,8 @@
   margin-top: 20px;
 }
 
-.field:first-child {
+/* By type: the reset step has a hidden input before its first field. */
+.field:first-of-type {
   margin-top: 24px;
 }
 

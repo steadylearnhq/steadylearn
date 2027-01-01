@@ -41,6 +41,8 @@ const FIELD_OF: Record<string, FieldName> = {
   CodeMismatchException: 'code',
   ExpiredCodeException: 'code',
 }
+// Names this page's own button; the account page shares the other wording.
+const EXPIRED = 'That code has expired. Press “Try again” for a new one.'
 const WRONG_LOGIN = ['NotAuthorizedException', 'UserNotFoundException']
 
 export default function Auth() {
@@ -143,6 +145,18 @@ export default function Auth() {
   let card: HTMLDivElement | undefined
   const showError = () => card?.querySelector('[role="alert"]')?.scrollIntoView({ block: 'nearest' })
 
+  // The control just used is gone after a change of step, so focus goes to the
+  // next one's first field, or to the heading where there is none. Arriving on
+  // the page moves nothing.
+  let welcome: HTMLHeadingElement | undefined
+  createEffect(
+    on(
+      [step, signedUp],
+      () => (signedUp() ? welcome : card?.querySelector<HTMLInputElement>('input:not([readonly])'))?.focus(),
+      { defer: true },
+    ),
+  )
+
   // Runs one Cognito request. A thrown error becomes the message under the
   // heading or the field it is about; anything else is up to `task`.
   const run = async (task: () => Promise<unknown>) => {
@@ -156,7 +170,8 @@ export default function Auth() {
       if (errorName(error) === 'UserAlreadyAuthenticatedException') setLoggedIn(true)
       else {
         const login = step() === 'form' && isLogin() && WRONG_LOGIN.includes(errorName(error))
-        setFailure({ text: authMessage(error), field: FIELD_OF[errorName(error)], login })
+        const text = errorName(error) === 'ExpiredCodeException' ? EXPIRED : authMessage(error)
+        setFailure({ text, field: FIELD_OF[errorName(error)], login })
         showError()
       }
     } finally {
@@ -167,12 +182,13 @@ export default function Auth() {
   const username = () => email().trim()
 
   const goTo = (next: Step, message: string) => {
-    setStep(next)
     setTried(false)
     setCode('')
     setShow(false)
     setFocused(undefined)
     setNotice(message)
+    // Last, since it moves focus to the new step's field.
+    setStep(next)
   }
 
   // Cognito doesn't email a code when an unconfirmed account tries to log in, so ask for one.
@@ -181,8 +197,15 @@ export default function Auth() {
     goTo('confirm', '')
   }
 
+  // A pool without "prevent user existence errors" says when an email has no
+  // account. Going on as if the code was sent keeps that from the visitor.
+  const sendResetCode = () =>
+    resetPassword({ username: username() }).catch((error) => {
+      if (errorName(error) !== 'UserNotFoundException') throw error
+    })
+
   const toReset = async () => {
-    await resetPassword({ username: username() })
+    await sendResetCode()
     setPassword('')
     goTo('reset', '')
   }
@@ -225,7 +248,14 @@ export default function Auth() {
   }
 
   const saveNewPassword = async () => {
-    await confirmResetPassword({ username: username(), confirmationCode: code().trim(), newPassword: password() })
+    await confirmResetPassword({
+      username: username(),
+      confirmationCode: code().trim(),
+      newPassword: password(),
+    }).catch((error) => {
+      // No account, so no code could be right: say what a wrong one gets.
+      throw errorName(error) === 'UserNotFoundException' ? Object.assign(new Error(), { name: 'CodeMismatchException' }) : error
+    })
     await logIn()
   }
 
@@ -264,7 +294,7 @@ export default function Auth() {
 
   const resend = () =>
     run(async () => {
-      if (step() === 'reset') await resetPassword({ username: username() })
+      if (step() === 'reset') await sendResetCode()
       else await resendSignUpCode({ username: username() })
       setNotice('A new code is on its way.')
     })
@@ -312,7 +342,9 @@ export default function Auth() {
         when={!signedUp()}
         fallback={
           <PeekingCard animal="frog" sitting>
-            <h1 class={styles.title}>You’re in</h1>
+            <h1 ref={welcome} class={styles.title} tabIndex={-1}>
+              You’re in
+            </h1>
             <p class={styles.text}>Your email is confirmed. You can start your first lesson now.</p>
             <div class={styles.actions}>
               <Button size="lg" href={next()}>
@@ -350,6 +382,8 @@ export default function Auth() {
             <form onSubmit={submit} noValidate>
               <Show when={step() === 'form' && !isLogin()}>
                 <Field
+                  id="auth-name"
+                  name="name"
                   label="Full name"
                   type="text"
                   autocomplete="name"
@@ -363,6 +397,8 @@ export default function Auth() {
 
               <Show when={step() === 'form' || step() === 'forgot'}>
                 <Field
+                  id="auth-email"
+                  name="email"
                   label="Email"
                   type="email"
                   autocomplete="email"
@@ -375,8 +411,25 @@ export default function Auth() {
                 />
               </Show>
 
+              {/* Tells password managers whose new password this is. */}
+              <Show when={step() === 'reset'}>
+                <input
+                  id="auth-username"
+                  name="username"
+                  type="text"
+                  autocomplete="username"
+                  class="visually-hidden"
+                  value={username()}
+                  readOnly
+                  tabIndex={-1}
+                  aria-hidden="true"
+                />
+              </Show>
+
               <Show when={step() === 'confirm' || step() === 'reset'}>
                 <Field
+                  id="auth-code"
+                  name="code"
                   label="Code"
                   type="text"
                   inputmode="numeric"
@@ -391,6 +444,8 @@ export default function Auth() {
 
               <Show when={step() === 'form' || step() === 'reset'}>
                 <Field
+                  id="auth-password"
+                  name="password"
                   label={step() === 'reset' ? 'New password' : 'Password'}
                   type={show() ? 'text' : 'password'}
                   autocomplete={newPw() ? 'new-password' : 'current-password'}
@@ -424,6 +479,8 @@ export default function Auth() {
 
               <Show when={step() === 'form' && !isLogin()}>
                 <Field
+                  id="auth-password-repeat"
+                  name="password-repeat"
                   label="Repeat password"
                   type={show() ? 'text' : 'password'}
                   autocomplete="new-password"
