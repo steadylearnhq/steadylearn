@@ -1,0 +1,35 @@
+.rating {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.stars {
+  color: var(--slot);
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: 2px;
+}
+
+.stars .lit {
+  color: var(--sub-g);
+}
+
+.label {
+  font-weight: 600;
+}
+
+.message {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.none {
+  color: var(--dim);
+}
+
+.open {
+  width: 100%;
+  margin-top: 18px;
+}
