@@ -119,6 +119,19 @@
   grid-column: span 2;
 }
 
+/* Catalog.tsx counts the columns at the same widths. */
+@media (min-width: 1680px) {
+  .cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 2240px) {
+  .cards {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 1239px) {
   /* Gives way first, so the view switch stays on the line beside a picked subject. */
   .search {

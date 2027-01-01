@@ -326,6 +326,28 @@
   font-size: 16px;
 }
 
+@media (min-width: 1680px) {
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(500px, 1fr));
+  }
+}
+
+/* The chapters take two columns, or leave the second to the cards when there are some both before and after them. */
+@media (min-width: 1800px) {
+  .body {
+    --chapter-columns: 2;
+  }
+
+  .body:has(> .before:not(:empty)):has(> .after:not(:empty)) {
+    --chapter-columns: 1;
+    grid-template-areas:
+      'head . .'
+      'list before after';
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr) repeat(2, minmax(400px, 0.5fr));
+  }
+}
+
 @media (max-width: 1239px) {
   .animal svg {
     width: 144px;

@@ -27,24 +27,29 @@ const height = (g: Group, folding: boolean) => {
 }
 
 /**
- * Splits the groups, in order, over two columns of about the same height. An
+ * Splits the groups, in order, over `count` columns of about the same height.
+ * Fewer groups than that take a column each and leave the last ones empty. An
  * opened group counts as folded, so nothing changes column when it opens.
  */
-export function intoColumns(groups: Group[], folding: boolean): Group[][] {
-  // Every split, as the bits of a number: bit n - 1 puts group n on the right. The first is always on the left.
-  const onRight = (split: number, n: number) => n > 0 && ((split >> (n - 1)) & 1) === 1
+export function intoColumns(groups: Group[], folding: boolean, count: number): Group[][] {
+  const size = Math.max(1, Math.min(count, groups.length))
+  // Every split, as the digits of a number in base `size`: digit n - 1 is group n's column. The first is always in column 0.
+  const columnOf = (split: number, n: number) => (n ? Math.floor(split / size ** (n - 1)) % size : 0)
   let best = 0
   let gap = Infinity
-  for (let split = 0; split < 1 << Math.max(0, groups.length - 1); split++) {
-    const difference = Math.abs(
-      groups.reduce((sum, g, n) => sum + (onRight(split, n) ? 1 : -1) * height(g, folding), 0),
-    )
+  for (let split = 0; split < size ** Math.max(0, groups.length - 1); split++) {
+    const heights = Array<number>(size).fill(0)
+    groups.forEach((g, n) => (heights[columnOf(split, n)] += height(g, folding)))
+    const difference = Math.max(...heights) - Math.min(...heights)
     if (difference < gap) {
       gap = difference
       best = split
     }
   }
-  return [groups.filter((_, n) => !onRight(best, n)), groups.filter((_, n) => onRight(best, n))]
+  const columns = Array.from({ length: size }, (_, column) => groups.filter((_, n) => columnOf(best, n) === column))
+  // The split says what goes together; the columns then stand in the order of their first groups.
+  columns.sort((a, b) => groups.indexOf(a[0]) - groups.indexOf(b[0]))
+  return [...columns, ...Array.from({ length: count - size }, () => [])]
 }
 
 /** The courses in one list that changes subject as often as it can: the largest subject spread evenly, the rest in turn between. */
