@@ -1,0 +1,46 @@
+/* The room each stage's content takes in the design. */
+
+.title {
+  margin: 0 0 24px;
+  font-size: 24px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.modes {
+  display: flex;
+  margin-bottom: 16px;
+}
+
+.video {
+  aspect-ratio: 16 / 9;
+  --radius: 26px;
+}
+
+.text {
+  min-height: 420px;
+}
+
+.lab {
+  min-height: 330px;
+  --radius: 26px;
+}
+
+.questions,
+.review {
+  min-height: 346px;
+}
+
+@media (max-width: 899px) {
+  .video {
+    --radius: 18px;
+  }
+
+  .text,
+  .lab,
+  .questions,
+  .review {
+    min-height: 310px;
+  }
+}

@@ -1,33 +1,43 @@
-import { Navigate, useNavigate, useParams } from '@solidjs/router'
-import { createEffect, createResource, createSignal, Match, on, Show, Switch } from 'solid-js'
+import { Navigate, useLocation, useNavigate, useParams } from '@solidjs/router'
+import { createEffect, createResource, createSignal, For, Match, Show, Switch } from 'solid-js'
+import Button from '../../components/Button'
+import { useAccent } from '../../lib/accent'
 import { ApiError } from '../../lib/api'
+import { fetchCatalog } from '../../lib/catalog'
 import { setLessonDone } from '../../lib/enrollments'
 import { fetchLesson, lessonHref, type LessonPage } from '../../lib/lessons'
+import { subject } from '../../lib/subject'
 import { usePageTitle } from '../../lib/title'
 import NotFound from '../NotFound'
-import LessonFooter, { type LessonAction, type LessonStep } from './LessonFooter'
-import LessonHeader from './LessonHeader'
-import { createScrollEdges } from './scrollEdges'
 import InteractiveStage from './stages/InteractiveStage'
-import { STAGE_LABELS } from './stages/labels'
+import { tabLabels } from './stages/labels'
 import LearnStage from './stages/LearnStage'
+import Placeholder from './stages/Placeholder'
 import QuestionsStage from './stages/QuestionsStage'
 import ReviewStage from './stages/ReviewStage'
 import styles from './Lesson.module.css'
 
 /**
- * A lesson's own page, standalone like the checkout: a fixed header and
- * footer around a body that scrolls, showing one stage at a time. The stage is
- * its number in the URL, counting from 1, since kinds can repeat. A member who
- * can't take the course, or hasn't started it, is sent to its page.
+ * The lesson with its course's domain, for its colours. The API sends that
+ * only with the catalog, which the header asks for too; without it the lesson
+ * is drawn in the brand's pink.
+ */
+async function loadLesson({ id, code }: { id: string; code: string }) {
+  const [lesson, catalog] = await Promise.all([fetchLesson(id, code), fetchCatalog().catch(() => undefined)])
+  return { ...lesson, domain: catalog?.courses.find((c) => c.id === lesson.course.id)?.domain }
+}
+
+/**
+ * A lesson's page: a tab for each of its stages, showing one at a time. The
+ * stage is its number in the URL, counting from 1, since kinds can repeat. The
+ * API decides who gets in: a member who can't take the course, or hasn't
+ * started it, is sent to its page.
  */
 export default function Lesson() {
   const params = useParams<{ id: string; code: string; stage?: string }>()
+  const location = useLocation()
   const navigate = useNavigate()
-  const [lesson, { refetch }] = createResource(
-    () => ({ id: params.id, code: params.code }),
-    ({ id, code }) => fetchLesson(id, code),
-  )
+  const [lesson, { refetch }] = createResource(() => ({ id: params.id, code: params.code }), loadLesson)
   // Reading an errored resource throws, so the page reads this instead.
   const loaded = () => (lesson.state === 'ready' ? lesson() : undefined)
   const status = () => (lesson.error instanceof ApiError ? lesson.error.status : undefined)
@@ -36,6 +46,7 @@ export default function Lesson() {
     const l = loaded()
     return l ? `${l.code} ${l.title}` : ''
   })
+  useAccent(() => loaded()?.domain)
 
   /** The current stage's index in the lesson, or undefined when the URL names none of its stages. */
   const stageIndex = () => {
@@ -58,39 +69,17 @@ export default function Lesson() {
     }
   })
 
-  const [body, setBody] = createSignal<HTMLElement>()
-  const edges = createScrollEdges(body)
-  // Each stage starts at its top. A new lesson renders a new body, which does anyway.
-  createEffect(on(stageIndex, () => body()?.scrollTo({ top: 0 }), { defer: true }))
-
   const courseHref = (l: LessonPage) => `/courses/${encodeURIComponent(l.course.id)}`
-  const label = (l: LessonPage, i: number) => STAGE_LABELS[l.stages[i].kind]
+  const last = (l: LessonPage) => (stageIndex() ?? 0) >= l.stages.length - 1
 
-  // Stages before this one are done, and every stage of a lesson already done.
-  // Progress within a lesson isn't saved yet.
-  const steps = (l: LessonPage): LessonStep[] => {
-    const current = stageIndex() ?? 0
-    return l.stages.map((s, i) => ({
-      label: STAGE_LABELS[s.kind].label,
-      state: l.done || i < current ? 'done' : i === current ? 'current' : 'upcoming',
-      href: lessonHref(l.course.id, l.code, i + 1),
-    }))
-  }
-
-  // Back a stage, or to the lesson before from the first.
-  const prev = (l: LessonPage): LessonAction | undefined => {
-    const i = stageIndex() ?? 0
-    if (i > 0) return { label: `← ${label(l, i - 1).label}`, href: lessonHref(l.course.id, l.code, i) }
-    if (l.prev) return { label: '← Previous lesson', href: lessonHref(l.course.id, l.prev.code, 1) }
-    return undefined
-  }
-
-  // Leaving the last stage completes the lesson. A failure doesn't hold the
-  // member up: they can still tick the lesson on the course's page.
+  // Finishing the last stage completes the lesson, then leads to the next one,
+  // or back to the course after its last. A failure doesn't hold the member
+  // up: they can still tick the lesson on the course's page.
   const [leaving, setLeaving] = createSignal(false)
-  const finish = async (l: LessonPage, to: string) => {
+  const finish = async (l: LessonPage) => {
     if (leaving()) return
     setLeaving(true)
+    const from = location.pathname
     if (!l.done) {
       try {
         await setLessonDone(l.course.id, l.code, true)
@@ -99,15 +88,8 @@ export default function Lesson() {
       }
     }
     setLeaving(false)
-    navigate(to)
-  }
-
-  // On a stage, then on to the next lesson, or back to the course after its last.
-  const next = (l: LessonPage): LessonAction => {
-    const i = stageIndex() ?? 0
-    if (i < l.stages.length - 1) return { label: label(l, i + 1).lead, href: lessonHref(l.course.id, l.code, i + 2) }
-    const to = l.next ? lessonHref(l.course.id, l.next.code, 1) : courseHref(l)
-    return { label: l.next ? 'Next lesson →' : 'Back to course →', onClick: () => void finish(l, to) }
+    // Unless they went somewhere else in the meantime.
+    if (location.pathname === from) navigate(l.next ? lessonHref(l.course.id, l.next.code, 1) : courseHref(l))
   }
 
   return (
@@ -119,51 +101,94 @@ export default function Lesson() {
         <Navigate href={`/courses/${encodeURIComponent(params.id)}`} />
       </Match>
       <Match when={lesson.error}>
-        <main class={styles.status} role="alert">
-          <span class={styles.statusTitle}>This lesson didn't load.</span>
-          <button type="button" class={styles.retry} onClick={() => void refetch()}>
-            Try again
-          </button>
+        <main class={styles.page}>
+          <div class={styles.status} role="alert">
+            <p class={styles.statusTitle}>This lesson didn't load.</p>
+            <Button variant="soft" size="lg" onClick={() => void refetch()}>
+              Try again
+            </Button>
+          </div>
         </main>
       </Match>
       <Match when={loaded()}>
         {(l) => (
-          <div class={styles.frame}>
-            <LessonHeader
-              courseTitle={l().course.title}
-              code={l().code}
-              title={l().title}
-              closeHref={courseHref(l())}
-              scrolled={edges.above()}
-            />
-            <main ref={setBody} class={styles.body}>
-              <div class={styles.content}>
-                {/* Keyed, so moving between two stages of one kind starts the second afresh. */}
-                <Show when={stage()} keyed>
-                  {(s) => (
-                    <Switch>
-                      <Match when={s.kind === 'learn' && s}>
-                        {(learn) => <LearnStage title={l().title} stage={learn()} />}
-                      </Match>
-                      <Match when={s.kind === 'interactive' && s}>
-                        {(lab) => <InteractiveStage stage={lab()} />}
-                      </Match>
-                      <Match when={s.kind === 'questions' && s}>
-                        {(questions) => <QuestionsStage stage={questions()} />}
-                      </Match>
-                      <Match when={s.kind === 'review' && s}>{(review) => <ReviewStage stage={review()} />}</Match>
-                    </Switch>
+          <main class={styles.page} style={l().domain ? subject(l().domain!).vars : undefined}>
+            <div class={styles.head}>
+              <div class={styles.heading}>
+                <a href={courseHref(l())} class={styles.course}>
+                  {l().course.title}
+                </a>
+                <h1 class={styles.title}>{l().title}</h1>
+              </div>
+              <Show when={l().stages.length}>
+                <nav class={styles.tabs} classList={{ [styles.many]: l().stages.length > 3 }} aria-label="Lesson steps">
+                  <For each={tabLabels(l().stages)}>
+                    {(label, i) => (
+                      <Button
+                        variant={i() === stageIndex() ? 'primary' : 'plain'}
+                        href={lessonHref(l().course.id, l().code, i() + 1)}
+                        aria-current={i() === stageIndex() ? 'step' : undefined}
+                      >
+                        {label}
+                      </Button>
+                    )}
+                  </For>
+                </nav>
+              </Show>
+            </div>
+
+            <div class={styles.stage} classList={{ [styles.learn]: stage()?.kind === 'learn', [styles.lab]: stage()?.kind === 'interactive' }}>
+              {/* Keyed, so moving between two stages of one kind starts the second afresh. */}
+              <Show when={stage()} keyed>
+                {(s) => (
+                  <Switch>
+                    <Match when={s.kind === 'learn' && s}>{(learn) => <LearnStage stage={learn()} />}</Match>
+                    <Match when={s.kind === 'interactive' && s}>{(lab) => <InteractiveStage stage={lab()} />}</Match>
+                    <Match when={s.kind === 'questions' && s}>
+                      {(questions) => <QuestionsStage stage={questions()} />}
+                    </Match>
+                    <Match when={s.kind === 'review' && s}>{(review) => <ReviewStage stage={review()} />}</Match>
+                  </Switch>
+                )}
+              </Show>
+              <Show when={!l().stages.length}>
+                <Placeholder label="Nothing in this lesson yet" class={styles.empty} />
+              </Show>
+
+              <div class={styles.actions}>
+                {/* The tabs go back within the lesson; this goes back from its start. */}
+                <Show when={(stageIndex() ?? 0) === 0 && l().prev}>
+                  {(prev) => (
+                    <Button variant="plain" size="lg" href={lessonHref(l().course.id, prev().code, 1)}>
+                      Previous lesson
+                    </Button>
                   )}
                 </Show>
+                <Show
+                  when={last(l())}
+                  fallback={
+                    <Button
+                      variant="soft"
+                      size="lg"
+                      class={styles.next}
+                      href={lessonHref(l().course.id, l().code, (stageIndex() ?? 0) + 2)}
+                    >
+                      Next
+                    </Button>
+                  }
+                >
+                  <Button size="lg" class={styles.next} aria-disabled={leaving()} onClick={() => void finish(l())}>
+                    Finish lesson
+                  </Button>
+                </Show>
               </div>
-            </main>
-            <LessonFooter prev={prev(l())} next={next(l())} steps={steps(l())} more={edges.below()} />
-          </div>
+            </div>
+          </main>
         )}
       </Match>
       <Match when={true}>
-        <main class={styles.status} aria-busy="true">
-          <span class={styles.loading}>Loading the lesson…</span>
+        <main class={styles.page} aria-busy="true">
+          <p class={styles.loading}>Loading the lesson…</p>
         </main>
       </Match>
     </Switch>
