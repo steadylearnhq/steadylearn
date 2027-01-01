@@ -22,8 +22,6 @@ import { homeOf, loadHome, streakWeek, type Home, type NextStep } from './home'
 import styles from './Dashboard.module.css'
 
 const courseHref = (id: string) => `/courses/${encodeURIComponent(id)}`
-// Where a signed-in member sees what the subscription costs; /pricing is for visitors and sends them back here.
-const PRICING_HREF = '/subscription'
 
 const lessonsDone = (m: MyCourse) => `${m.enrollment.lessonsDone} of ${plural(m.course.lessonCount, 'lesson')}`
 
@@ -99,7 +97,7 @@ export default function Dashboard() {
                   <h2 class={styles.sectionTitle}>
                     {h().locked ? `${h().locked} more ${h().locked === 1 ? 'course' : 'courses'} with a subscription` : 'Start something new'}
                   </h2>
-                  <Button variant="soft" size="sm" href={h().locked ? PRICING_HREF : '/catalog'}>
+                  <Button variant="soft" size="sm" href={h().locked ? '/pricing' : '/catalog'}>
                     {h().locked ? 'See pricing' : 'See all courses'}
                   </Button>
                 </div>
@@ -243,7 +241,7 @@ function Next(props: { step: NextStep }) {
               meta={d().locked ? 'The rest of the courses come with a subscription.' : 'New courses show up in Courses as they ship.'}
             >
               <div class={styles.actions}>
-                <Button size="lg" href={d().locked ? PRICING_HREF : '/catalog'}>
+                <Button size="lg" href={d().locked ? '/pricing' : '/catalog'}>
                   {d().locked ? 'See pricing' : 'See all courses'}
                 </Button>
               </div>
