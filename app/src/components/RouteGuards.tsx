@@ -60,13 +60,16 @@ const AUTH_PAGES = ['/login', '/signup', '/external-auth']
  * off-site after logging in; `fallback` for anything else. Browsers read `\` as
  * `/` and drop tabs and newlines, so `/\host` and `/<tab>/host` are other sites
  * too: both are refused outright, and the rest has to parse to this origin.
+ * So is a path the router can't open, which would end on a blank page.
  */
 export function safeRedirect(value: unknown, fallback: string): string {
   if (typeof value !== 'string' || !/^\/(?!\/)[^\\\u0000-\u001f\u007f]*$/.test(value)) return fallback
   try {
-    const { origin, pathname } = new URL(value, location.origin)
-    // "/.//host" stays on this site, but its path is "//host", which the router can't open.
-    if (origin !== location.origin || pathname.startsWith('//')) return fallback
+    const { origin, pathname, hash } = new URL(value, location.origin)
+    // The router matches no path with an empty part in it, and decodes the path and the hash, which throws on a broken code.
+    if (origin !== location.origin || pathname.includes('//')) return fallback
+    decodeURIComponent(pathname)
+    decodeURIComponent(hash)
     return AUTH_PAGES.includes(pathname.toLowerCase().replace(/\/$/, '')) ? fallback : value
   } catch {
     return fallback
