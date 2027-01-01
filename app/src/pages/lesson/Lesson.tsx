@@ -9,6 +9,7 @@ import { fetchLesson, lessonHref, type LessonPage } from '../../lib/lessons'
 import { subject } from '../../lib/subject'
 import { usePageTitle } from '../../lib/title'
 import NotFound from '../NotFound'
+import Locked from './Locked'
 import InteractiveStage from './stages/InteractiveStage'
 import { tabLabels } from './stages/labels'
 import LearnStage from './stages/LearnStage'
@@ -30,8 +31,8 @@ async function loadLesson({ id, code }: { id: string; code: string }) {
 /**
  * A lesson's page: a tab for each of its stages, showing one at a time. The
  * stage is its number in the URL, counting from 1, since kinds can repeat. The
- * API decides who gets in: a member who can't take the course, or hasn't
- * started it, is sent to its page.
+ * API decides who gets in: a member who needs a subscription is shown what it
+ * gives, and one who hasn't started the course is sent to its page.
  */
 export default function Lesson() {
   const params = useParams<{ id: string; code: string; stage?: string }>()
@@ -97,7 +98,10 @@ export default function Lesson() {
       <Match when={status() === 404}>
         <NotFound />
       </Match>
-      <Match when={status() === 402 || status() === 409}>
+      <Match when={status() === 402}>
+        <Locked courseId={params.id} code={params.code} />
+      </Match>
+      <Match when={status() === 409}>
         <Navigate href={`/courses/${encodeURIComponent(params.id)}`} />
       </Match>
       <Match when={lesson.error}>
