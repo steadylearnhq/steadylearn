@@ -201,7 +201,7 @@ export default function CoursePage() {
 
             <Show when={previewing() && trailer()}>
               {(t) => (
-                <CoursePreview course={c()} source="course_page" trailer={t()} onClose={() => setPreviewing(false)}>
+                <CoursePreview course={c()} trailer={t()} onClose={() => setPreviewing(false)}>
                   {(leaveBy) => (
                     <MainAction
                       page={page}

@@ -75,9 +75,10 @@
   white-space: nowrap;
 }
 
+/* The last line beside the price shares its baseline, so a note under the period adds no height. */
 .cost {
   display: flex;
-  align-items: baseline;
+  align-items: last baseline;
   gap: 10px;
   margin: 12px 0 22px;
   line-height: 1.1;
@@ -92,6 +93,11 @@
 .period {
   font-size: 20px;
   color: var(--sub-t, var(--dim));
+}
+
+.note {
+  display: block;
+  font-size: 16px;
 }
 
 .features {

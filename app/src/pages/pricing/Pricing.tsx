@@ -8,7 +8,7 @@ import { authReady, user } from '../../lib/auth'
 import { billing, CHECKOUT_HREF, loadBilling, SUBSCRIBE_HREF } from '../../lib/billing'
 import { subject } from '../../lib/subject'
 import { usePageTitle } from '../../lib/title'
-import { FREE_COURSE, PRICE, SUBSCRIPTION_FEATURES } from '../subscription/plans'
+import { FREE_COURSE, PRICE, SUBSCRIPTION_FEATURES, VAT } from '../subscription/plans'
 import styles from './Pricing.module.css'
 
 const FREE_COURSE_HREF = `/courses/${FREE_COURSE.id}`
@@ -79,7 +79,7 @@ export default function Pricing() {
 
         <section class={`${styles.plan} ${styles.subscription}`}>
           <div class={styles.about}>
-            <PlanHead name="Subscription" price={PRICE} period="a month" current={plan() === 'subscription'} />
+            <PlanHead name="Subscription" price={PRICE} period="a month" note={VAT} current={plan() === 'subscription'} />
             <Features items={PAID_FEATURES} />
             <div class={styles.action}>
               <Switch>
@@ -122,7 +122,7 @@ export default function Pricing() {
   )
 }
 
-function PlanHead(props: { name: string; price: string; period: string; current: boolean }): JSX.Element {
+function PlanHead(props: { name: string; price: string; period: string; note?: string; current: boolean }): JSX.Element {
   return (
     <>
       <div class={styles.head}>
@@ -132,7 +132,10 @@ function PlanHead(props: { name: string; price: string; period: string; current:
         </Show>
       </div>
       <p class={styles.cost}>
-        <span class={styles.price}>{props.price}</span> <span class={styles.period}>{props.period}</span>
+        <span class={styles.price}>{props.price}</span>{' '}
+        <span class={styles.period}>
+          {props.period} <Show when={props.note}>{(note) => <span class={styles.note}>{note()}</span>}</Show>
+        </span>
       </p>
     </>
   )

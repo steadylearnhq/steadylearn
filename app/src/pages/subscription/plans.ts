@@ -5,7 +5,8 @@ export const FREE_COURSE = COURSES.find((c) => c.isFree)!
 export type Feature = { label: string; meta?: string }
 
 export const PRICE = '$24'
-export const PERIOD = 'per month, VAT included'
+export const VAT = 'VAT included'
+export const PERIOD = `per month, ${VAT}`
 
 /** What a subscription gives, as the review before payment lists it. */
 export const SUBSCRIPTION_FEATURES: Feature[] = [

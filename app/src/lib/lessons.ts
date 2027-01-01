@@ -1,4 +1,4 @@
-import type { LessonStepKey } from '../data/lessonSteps'
+import type { LessonStepKey } from '../data/catalog'
 import { apiGet } from './api'
 import { session } from './auth'
 import { shared } from './catalog'

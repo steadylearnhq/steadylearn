@@ -16,14 +16,6 @@
   pointer-events: none;
 }
 
-.xs {
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 12px;
-  font-size: 15px;
-  font-weight: 500;
-}
-
 .sm {
   height: 44px;
   padding: 0 18px;
@@ -97,26 +89,6 @@
 
 .pink:hover {
   background: var(--pinkhover);
-}
-
-.danger,
-.danger:hover {
-  background: var(--bad);
-  color: var(--onfg);
-}
-
-.danger:hover {
-  background: color-mix(in srgb, var(--bad), var(--fg) 15%);
-}
-
-.dangerOutline,
-.dangerOutline:hover {
-  background: var(--sun);
-  color: var(--bad);
-}
-
-.dangerOutline:hover {
-  background: var(--hover);
 }
 
 @media (prefers-reduced-motion: reduce) {

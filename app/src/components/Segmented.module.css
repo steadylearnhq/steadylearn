@@ -16,19 +16,19 @@
 .group {
   position: relative;
   display: flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 12px;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 18px;
   background: var(--sun);
 }
 
 /* The selected option's background, placed under it by Segmented.tsx. */
 .thumb {
   position: absolute;
-  top: 3px;
-  bottom: 3px;
+  top: 5px;
+  bottom: 5px;
   left: 0;
-  border-radius: 9px;
+  border-radius: 14px;
   background: var(--seg);
   box-shadow: 0 1px 3px rgba(29, 27, 32, 0.16);
   pointer-events: none;
@@ -42,17 +42,17 @@
 
 .option {
   position: relative;
-  height: 30px;
-  padding: 0 10px;
+  height: 42px;
+  padding: 0 20px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 14px;
   background: transparent;
   color: var(--dim);
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -62,31 +62,6 @@
 .option:hover,
 .option[aria-pressed='true'] {
   color: var(--fg);
-}
-
-.md {
-  gap: 4px;
-  padding: 5px;
-  border-radius: 18px;
-}
-
-.md .thumb {
-  top: 5px;
-  bottom: 5px;
-  border-radius: 14px;
-}
-
-.md .option {
-  height: 42px;
-  padding: 0 20px;
-  border-radius: 14px;
-  font-size: 17px;
-}
-
-.count {
-  font-size: 0.85em;
-  font-weight: 500;
-  opacity: 0.7;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -103,15 +78,12 @@
 
   /* Scrolls sideways rather than overflow the page on narrow screens. */
   .group {
+    flex: 1;
     min-width: 0;
     overflow-x: auto;
   }
 
-  .md {
-    flex: 1;
-  }
-
-  .md .option {
+  .option {
     flex: 1 0 auto;
     padding: 0 8px;
   }

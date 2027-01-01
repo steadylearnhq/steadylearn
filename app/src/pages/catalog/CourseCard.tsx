@@ -7,8 +7,8 @@ import { subject } from '../../lib/subject'
 import CourseStatus from './CourseStatus'
 import styles from './CourseCard.module.css'
 
-/** A course as a card in its subject's colours. `lead` is the first one drawn larger, over two columns. */
-export default function CourseCard(props: { course: Course; enrollment?: Enrollment; lead?: boolean }) {
+/** A course as a card in its subject's colours. `free` says that it is; `lead` is the first one drawn larger, over two columns. */
+export default function CourseCard(props: { course: Course; enrollment?: Enrollment; free?: boolean; lead?: boolean }) {
   return (
     <A
       href={`/courses/${props.course.id}`}
@@ -25,10 +25,11 @@ export default function CourseCard(props: { course: Course; enrollment?: Enrollm
             fallback={
               <span class={styles.facts}>
                 {levelLabel(props.course.level)}, {formatLength(props.course.minutes)}
+                {props.free && ', free'}
               </span>
             }
           >
-            {(e) => <CourseStatus course={props.course} enrollment={e()} size="lg" />}
+            {(e) => <CourseStatus course={props.course} enrollment={e()} free={props.free} size="lg" />}
           </Show>
         </span>
         <CoursePicture course={props.course} class={styles.picture} />

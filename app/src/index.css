@@ -75,10 +75,6 @@
   --prob-s: #2b2931;
   --prob-t: #55525e;
   --prob-m: #e4e4e8;
-
-  /* Old names with no single counterpart in both themes. */
-  --stroke: var(--fg);
-  --avL: 0.83;
 }
 
 [data-theme='dark'] {
@@ -148,9 +144,6 @@
   --prob-s: #64606e;
   --prob-t: #bab5c5;
   --prob-m: #edebf1;
-
-  --stroke: var(--line);
-  --avL: 0.42;
 }
 
 /* On [data-theme] too, so that aliases follow the theme they are read in. */
@@ -165,35 +158,11 @@
   --frog-s: #14877e;
   --frog-t: var(--teal-t);
   --frog-m: #14877e;
-
-  /* Names from before the redesign, for pages that still use them. New code
-     uses the ones above; drop each of these with its last use. */
-  --paper: var(--page);
-  --ink: var(--fg);
-  --muted: var(--dim);
-  --line2: var(--line);
-  --line3: var(--line);
-  --stripe: var(--edge);
-  --faint: var(--mut);
-  --faint2: var(--mut);
-  --lock: var(--fg);
-  --glass: color-mix(in srgb, var(--page) 93%, transparent);
-  --scrim: var(--veil);
-  --accentText: var(--dist-t);
-  --err: var(--bad);
-  --ok: var(--comp-t);
-  --fill: var(--fg);
-  --onFill: var(--onfg);
-  --onSeg: var(--fg);
-  --prog: var(--fg);
-  --tomato: var(--pink);
-  --bannerShadow: 0 -18px 36px var(--shade);
 }
 
 :root {
   --font-sans: 'Onest', system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', monospace;
-  /* The design's body text, for a redesigned page to set on its root. */
+  /* The design's body text, for a page to set on its root. */
   --text: 18px;
   --page-max: 1440px;
   --page-pad: clamp(20px, 3.4vw, 48px);
@@ -278,10 +247,6 @@ input {
    also shrink them to their content. */
 .shell > main {
   width: 100%;
-}
-
-.mono {
-  font-family: var(--font-mono);
 }
 
 .visually-hidden {
