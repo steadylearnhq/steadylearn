@@ -12,7 +12,7 @@ import { useHeaderScroll } from './useHeaderScroll'
 import styles from './Header.module.css'
 
 const COURSES = { label: 'Courses', href: '/catalog' }
-// `spare` items make room for the rest on the narrowest phones; the logo and the footer lead there too.
+// `spare` items make room for the rest on the phones too narrow for all of them; the logo or the footer leads there too.
 const NAV = [COURSES, { label: 'Pricing', href: '/pricing', spare: true }]
 // Signed-in visitors can't open the landing or pricing pages; the catalog is open to both.
 const MEMBER_NAV = [{ label: 'Home', href: HOME, spare: true }, COURSES]
@@ -47,7 +47,7 @@ export default function Header() {
         <Logo class={styles.logo} />
         {/* Nothing until the stored session is read, so a signed-in visitor never sees the visitor's nav flash. */}
         <Show when={authReady()}>
-          <nav class={styles.nav} aria-label="Main">
+          <nav class={`${styles.nav} ${user() ? styles.member : styles.guest}`} aria-label="Main">
             <For each={user() ? MEMBER_NAV : NAV}>
               {(item) => (
                 <a

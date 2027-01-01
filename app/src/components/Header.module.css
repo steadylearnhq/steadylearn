@@ -98,8 +98,26 @@
   }
 }
 
-@media (max-width: 379px) {
-  .spare {
+/* Narrower than the design's phone, tighter, so the nav keeps to the gutters. */
+@media (max-width: 389px) {
+  .inner {
+    gap: 10px;
+  }
+
+  .logIn {
+    padding: 0 12px;
+  }
+}
+
+/* Where each nav would no longer fit beside the logo. */
+@media (max-width: 374px) {
+  .guest .spare {
+    display: none;
+  }
+}
+
+@media (max-width: 353px) {
+  .member .spare {
     display: none;
   }
 }
