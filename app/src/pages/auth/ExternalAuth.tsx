@@ -1,10 +1,11 @@
 import { useNavigate } from '@solidjs/router'
 import { fetchAuthSession } from 'aws-amplify/auth'
 import { onMount } from 'solid-js'
-import Critter from '../../components/Critter'
+import PeekingCard from '../../components/pixel/PeekingCard'
 import { HOME, safeRedirect } from '../../components/RouteGuards'
 import { takeRememberedRedirect } from '../../lib/auth'
 import { usePageTitle } from '../../lib/title'
+import AuthPage from './AuthPage'
 import styles from './Auth.module.css'
 
 /**
@@ -25,15 +26,12 @@ export default function ExternalAuth() {
   })
 
   return (
-    <div class={styles.page}>
-      <main class={styles.main}>
-        <div class={styles.card}>
-          <div class={styles.waiting} role="status">
-            <Critter kind="circle" hue={255} size={56} mood="asleep" fill="oklch(0.83 0.11 255)" />
-            <p>Signing you in…</p>
-          </div>
-        </div>
-      </main>
-    </div>
+    <AuthPage>
+      <PeekingCard animal="rabbit" face="shut">
+        <h1 class={styles.title} role="status">
+          Signing you in…
+        </h1>
+      </PeekingCard>
+    </AuthPage>
   )
 }

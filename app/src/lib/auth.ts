@@ -178,7 +178,7 @@ const MESSAGES: Record<string, string> = {
   // answering differently when it does would reveal which emails are registered.
   NotAuthorizedException: 'That email and password don’t match.',
   UserNotFoundException: 'That email and password don’t match.',
-  UsernameExistsException: 'There’s already an account for that email. Try logging in.',
+  UsernameExistsException: 'This email already has an account.',
   InvalidPasswordException: 'That password doesn’t meet the requirements. Try a longer one with a number and a symbol.',
   InvalidParameterException: 'Something in the form isn’t valid. Check it and try again.',
   CodeMismatchException: 'That code isn’t right. Check the email and try again.',
