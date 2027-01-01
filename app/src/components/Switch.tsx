@@ -4,7 +4,8 @@ type SwitchProps = {
   /** Names it for screen readers, the same as the text beside it. */
   label: string
   checked: boolean
-  onChange: (checked: boolean) => void
+  /** Also gets the switch itself, for a change that starts from where it is on the page. */
+  onChange: (checked: boolean, from: HTMLElement) => void
   disabled?: boolean
   class?: string
 }
@@ -19,7 +20,7 @@ export default function Switch(props: SwitchProps) {
       aria-label={props.label}
       disabled={props.disabled}
       class={`${styles.switch} ${props.class ?? ''}`}
-      onClick={() => props.onChange(!props.checked)}
+      onClick={(e) => props.onChange(!props.checked, e.currentTarget)}
     >
       <SwitchTrack on={props.checked} />
     </button>
