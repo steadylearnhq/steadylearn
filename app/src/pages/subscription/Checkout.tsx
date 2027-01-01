@@ -2,6 +2,7 @@ import { A, Navigate, useNavigate } from '@solidjs/router'
 import { createSignal, For, onMount, Show } from 'solid-js'
 import Button from '../../components/Button'
 import Logo from '../../components/Logo'
+import Tick from '../../components/Tick'
 import { ApiError } from '../../lib/api'
 import { loadBilling, startCheckout, subscribed } from '../../lib/billing'
 import { usePageTitle } from '../../lib/title'
@@ -62,9 +63,7 @@ export default function Checkout() {
             <For each={SUBSCRIPTION_FEATURES}>
               {(f) => (
                 <li class={styles.feature}>
-                  <svg class={styles.check} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M4 12.5l5.5 5.5L20 7" />
-                  </svg>
+                  <Tick class={styles.check} />
                   <span>
                     {f.label}
                     <Show when={f.meta}>

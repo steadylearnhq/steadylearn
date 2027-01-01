@@ -2,12 +2,13 @@ import { createEffect, createSignal, For, Match, Show, Switch, type JSX } from '
 import Button from '../../components/Button'
 import { ANIMALS } from '../../components/pixel/art/animals'
 import PixelArt from '../../components/pixel/PixelArt'
-import { COURSES, DOMAINS, plural } from '../../data/catalog'
+import Tick from '../../components/Tick'
+import { DOMAINS, plural } from '../../data/catalog'
 import { authReady, user } from '../../lib/auth'
 import { billing, CHECKOUT_HREF, loadBilling, SUBSCRIBE_HREF } from '../../lib/billing'
 import { subject } from '../../lib/subject'
 import { usePageTitle } from '../../lib/title'
-import { FREE_COURSE, PRICE } from '../subscription/plans'
+import { FREE_COURSE, PRICE, SUBSCRIPTION_FEATURES } from '../subscription/plans'
 import styles from './Pricing.module.css'
 
 const FREE_COURSE_HREF = `/courses/${FREE_COURSE.id}`
@@ -18,11 +19,8 @@ const FREE_FEATURES = [
   'Your calibration score',
 ]
 
-const SUBSCRIPTION_FEATURES = [
-  `All ${COURSES.length} courses`,
-  'New courses as they come out',
-  'Calibration across every subject',
-]
+// The design's three; the review before payment adds cancelling.
+const PAID_FEATURES = SUBSCRIPTION_FEATURES.slice(0, 3).map((f) => f.label)
 
 /** A subscription in one of these still stands when it gives no access: it is fixed or resumed, not bought again. */
 const ON_HOLD = ['past_due', 'unpaid', 'paused']
@@ -82,7 +80,7 @@ export default function Pricing() {
         <section class={`${styles.plan} ${styles.subscription}`}>
           <div class={styles.about}>
             <PlanHead name="Subscription" price={PRICE} period="a month" current={plan() === 'subscription'} />
-            <Features items={SUBSCRIPTION_FEATURES} />
+            <Features items={PAID_FEATURES} />
             <div class={styles.action}>
               <Switch>
                 <Match when={authReady() && !user()}>
@@ -96,13 +94,13 @@ export default function Pricing() {
                   </Button>
                 </Match>
                 <Match when={plan() === 'subscription'}>
-                  <Button size="lg" href="/subscription">
+                  <Button size="lg" href="/account">
                     Manage subscription
                   </Button>
                 </Match>
                 {/* Not knowing their plan, offer the page that has it rather than a second subscription. */}
                 <Match when={user() && failed()}>
-                  <Button size="lg" href="/subscription">
+                  <Button size="lg" href="/account">
                     See your plan
                   </Button>
                 </Match>
@@ -146,20 +144,7 @@ function Features(props: { items: string[] }) {
       <For each={props.items}>
         {(item) => (
           <li class={styles.feature}>
-            <svg
-              class={styles.tick}
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="3"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M4 12.5l5.5 5.5L20 7" />
-            </svg>
+            <Tick class={styles.tick} />
             {item}
           </li>
         )}
