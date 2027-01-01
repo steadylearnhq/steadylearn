@@ -1,0 +1,92 @@
+import type { Catalog, Course } from '../../data/catalog'
+import { CALIBRATION, STREAK_DAYS } from '../../data/dashboard'
+import { loadBilling } from '../../lib/billing'
+import { fetchCatalog } from '../../lib/catalog'
+import { loadMyCourses, type MyCourse } from '../../lib/myCourses'
+
+/** What the home page puts first. */
+export type NextStep =
+  /** A course they're in the middle of; `locked` when it needs a subscription they don't have. */
+  | { kind: 'continue'; mine: MyCourse; locked: boolean }
+  /** A course to begin; `first` when they have never started one. */
+  | { kind: 'start'; course: Course; first: boolean }
+  /** Nothing in progress and nothing they can begin: `finished` courses done, `locked` left behind the subscription. */
+  | { kind: 'done'; finished: MyCourse[]; locked: number }
+
+export type Home = {
+  /** They have never started a course. */
+  fresh: boolean
+  next: NextStep
+  /** The other courses they're in the middle of. */
+  also: MyCourse[]
+  /** Up to three courses to start, from different domains where there are enough. */
+  picks: Course[]
+  /** Courses they haven't started that need a subscription; 0 with one, or while that isn't known. */
+  locked: number
+  /** Days in a row, 0 without a streak. */
+  streak: number
+  /** Right answers out of 10 when sure, 0 without a score. */
+  calibration: number
+}
+
+export type HomeData = { catalog: Catalog; mine: MyCourse[] }
+
+/**
+ * Loads what the page is worked out from. Billing is waited for, so the page
+ * doesn't rearrange itself once it's known what the member may take, but it
+ * may fail: nothing shows locked then, and the API has the last word.
+ */
+export async function loadHome(): Promise<HomeData> {
+  const [catalog, mine] = await Promise.all([fetchCatalog(), loadMyCourses(), loadBilling().catch(() => undefined)])
+  return { catalog, mine }
+}
+
+const PICKS = 3
+
+/** The first courses of each domain in turn, in catalog order, then the rest if the domains run out. */
+function pick(courses: Course[]): Course[] {
+  const firsts = courses.filter((c, i) => courses.findIndex((o) => o.domain === c.domain) === i)
+  return [...firsts, ...courses.filter((c) => !firsts.includes(c))].slice(0, PICKS)
+}
+
+/** The page for a member with these courses. `entitled` is whether a subscription gives them access; undefined when that isn't known. */
+export function homeOf({ catalog, mine }: HomeData, entitled: boolean | undefined): Home {
+  const canTake = (c: Course) => c.isFree || entitled !== false
+
+  // Most recently enrolled first, as `mine` is, but what they can go on with comes before what is locked.
+  const started = mine.filter((m) => !m.finished)
+  const going = [...started.filter((m) => canTake(m.course)), ...started.filter((m) => !canTake(m.course))]
+  const taken = new Set(mine.map((m) => m.course.id))
+  const unstarted = catalog.courses.filter((c) => !taken.has(c.id))
+  const locked = unstarted.filter((c) => !canTake(c))
+
+  const open = unstarted.filter(canTake)
+  // The free course is the one written for starting out.
+  const begin = open.find((c) => c.isFree) ?? open[0]
+
+  const next: NextStep = going.length
+    ? { kind: 'continue', mine: going[0], locked: !canTake(going[0].course) }
+    : begin
+      ? { kind: 'start', course: begin, first: !mine.length }
+      : { kind: 'done', finished: mine, locked: locked.length }
+
+  const practised = mine.some((m) => m.enrollment.lessonsDone > 0)
+  return {
+    fresh: !mine.length,
+    next,
+    also: going.slice(1),
+    // Without a subscription these sit under "with a subscription", so a free course isn't among them.
+    picks: pick(locked.length ? locked : unstarted.filter((c) => next.kind !== 'start' || c !== next.course)),
+    locked: locked.length,
+    streak: practised ? STREAK_DAYS : 0,
+    calibration: practised ? CALIBRATION : 0,
+  }
+}
+
+const WEEK = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+
+/** This week, Monday first: which days a streak of `days`, up to yesterday, covers, and which is today. */
+export function streakWeek(days: number, now: Date) {
+  const today = (now.getDay() + 6) % 7
+  return WEEK.map((letter, i) => ({ letter, today: i === today, done: i < today && today - i <= days }))
+}

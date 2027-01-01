@@ -1,52 +1,9 @@
-import { courseById, type Course } from './catalog'
-import type { LessonStepKey } from './lessonSteps'
+// Placeholder progress, taken from the design. The API tracks neither yet;
+// swap these for its data once it does. They are shown only to a member who
+// has done a lesson, so nobody new is told they have a streak or a score.
 
-// Placeholder progress for the signed-in home page, taken from the design.
-// Nothing tracks lessons, points or followers yet; swap these for API data
-// once it exists.
-
-/** The streak the header and the home page show; read it through lib/streak.ts. */
+/** The streak the header and the home page show, in days; read it through lib/streak.ts. */
 export const STREAK_DAYS = 12
 
-export type Kpi = { label: string; value: string; sub: string; highlight?: boolean }
-
-export const KPIS: Kpi[] = [
-  { label: 'Streak', value: `${STREAK_DAYS} days`, sub: 'longest 31' },
-  { label: 'Points this week', value: '1,240', sub: '+180 vs last week', highlight: true },
-  { label: 'Rank', value: '#4', sub: 'of 18 you follow' },
-  { label: 'Calibration', value: '0.81', sub: 'right 78% at 90%' },
-  { label: 'Lessons done', value: '96', sub: '14 this week' },
-]
-
-export type UpNext = { course: Course; step: LessonStepKey; code: string; title: string; minutes: number }
-
-export const UP_NEXT: UpNext = {
-  course: courseById('replication-consensus')!,
-  step: 'range',
-  code: '2.4',
-  title: 'Raw storage per day',
-  minutes: 4,
-}
-
-export type BoardEntry = { rank: number; initials: string; name: string; points: string; hue: number; you?: boolean }
-
-export const BOARDS: Record<'following' | 'all', BoardEntry[]> = {
-  following: [
-    { rank: 1, initials: 'PR', name: 'Priya Raman', points: '1,610', hue: 165 },
-    { rank: 2, initials: 'TE', name: 'Tomás Ek', points: '1,480', hue: 85 },
-    { rank: 3, initials: 'AO', name: 'Ade Okafor', points: '1,355', hue: 330 },
-    { rank: 4, initials: '', name: 'You', points: '1,240', hue: 255, you: true },
-    { rank: 5, initials: 'LZ', name: 'Lin Zhou', points: '1,190', hue: 205 },
-  ],
-  all: [
-    { rank: 1, initials: 'NK', name: 'Noor Khalil', points: '2,940', hue: 290 },
-    { rank: 2, initials: 'JB', name: 'Jonas Berg', points: '2,715', hue: 35 },
-    { rank: 3, initials: 'PR', name: 'Priya Raman', points: '1,610', hue: 165 },
-    { rank: 4, initials: 'TE', name: 'Tomás Ek', points: '1,480', hue: 85 },
-    { rank: 212, initials: '', name: 'You', points: '1,240', hue: 255, you: true },
-  ],
-}
-
-export const RECOMMENDED: Course[] = ['storage-engines', 'tail-latency-queueing', 'applied-cryptography'].map(
-  (id) => courseById(id)!,
-)
+/** How many times out of 10 the member is right when they say they're sure. */
+export const CALIBRATION = 8
