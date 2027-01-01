@@ -313,6 +313,13 @@ export default function Auth() {
   })
 
   const paying = () => next().startsWith('/subscription')
+  /** The welcome's button, which says where `next` goes. */
+  const onward = () => {
+    if (paying()) return 'Continue to checkout'
+    const path = next().replace(/[?#].*/, '')
+    if (path === HOME) return 'Go to your home'
+    return /^\/courses\/[^/]+\/?$/.test(path) ? 'Go to the course' : 'Continue'
+  }
 
   const heading = () => {
     if (step() === 'forgot') return 'Reset your password'
@@ -348,7 +355,7 @@ export default function Auth() {
             <p class={styles.text}>Your email is confirmed. You can start your first lesson now.</p>
             <div class={styles.actions}>
               <Button size="lg" href={next()}>
-                {paying() ? 'Continue to checkout' : 'Start first lesson'}
+                {onward()}
               </Button>
             </div>
           </PeekingCard>
