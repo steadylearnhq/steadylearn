@@ -39,7 +39,7 @@ export default function Lesson() {
   const params = useParams<{ id: string; code: string; stage?: string }>()
   const location = useLocation()
   const navigate = useNavigate()
-  const [lesson, { refetch }] = createResource(() => ({ id: params.id, code: params.code }), loadLesson)
+  const [lesson, { mutate, refetch }] = createResource(() => ({ id: params.id, code: params.code }), loadLesson)
   // Reading an errored resource throws, so the page reads this instead.
   const loaded = () => (lesson.state === 'ready' ? lesson() : undefined)
   const status = () => (lesson.error instanceof ApiError ? lesson.error.status : undefined)
@@ -91,6 +91,8 @@ export default function Lesson() {
     if (!l.done) {
       try {
         await setLessonDone(l.course.id, l.code, true)
+        // They may still be here, on another tab: finishing again sends nothing.
+        mutate((now) => (now?.code === l.code && now.course.id === l.course.id ? { ...now, done: true } : now))
       } catch (error) {
         console.error(`Failed to mark lesson ${l.code} of ${l.course.id} done`, error)
       }

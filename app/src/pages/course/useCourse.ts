@@ -4,7 +4,7 @@ import type { CourseDetail, Lesson, Module, Outcome } from '../../data/catalog'
 import { ApiError } from '../../lib/api'
 import { authReady, user } from '../../lib/auth'
 import { canTake, CHECKOUT_HREF, loadBilling } from '../../lib/billing'
-import { fetchCatalog, fetchCourse } from '../../lib/catalog'
+import { enrollmentChanges, fetchCatalog, fetchCourse } from '../../lib/catalog'
 import { enroll, leaveFeedback, setLessonDone, type CourseEnrollment, type Feedback } from '../../lib/enrollments'
 import { lessonHref } from '../../lib/lessons'
 import { gate, track } from '../../lib/statsig'
@@ -127,6 +127,28 @@ export function useCourse(id: () => string) {
   }
 
   const setEnrollment = (enrollment: CourseEnrollment) => setCourse((prev) => prev && { ...prev, enrollment })
+
+  // An enrollment can change from outside this page: a lesson finished just
+  // before coming here may still be saving. Only the enrollment is replaced, so
+  // the page doesn't reload and what the member has open stays open. An answer
+  // from before a later change is dropped, since that change asks again.
+  const followEnrollment = async () => {
+    if (!member()) return
+    if (course.state === 'pending' || course.state === 'refreshing') {
+      void refetch() // the answer on its way may predate the change
+      return
+    }
+    if (!loaded()) return
+    const key = courseKey()
+    const asked = enrollmentChanges()
+    try {
+      const { enrollment } = await fetchCourse(id())
+      if (enrollment && key === courseKey() && asked === enrollmentChanges()) setEnrollment(enrollment)
+    } catch {
+      // The page keeps what it has, which was right until now.
+    }
+  }
+  createEffect(on(enrollmentChanges, () => void followEnrollment(), { defer: true }))
 
   // What went wrong is told where the member acted: on the lesson they picked
   // or marked, or by the main button. It goes when they try again or move on
