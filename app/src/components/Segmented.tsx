@@ -32,14 +32,19 @@ export default function Segmented<T>(props: SegmentedProps<T>) {
 
   const measure = () => {
     const selected = group.querySelector<HTMLElement>('[aria-pressed="true"]')
-    setThumb(selected ? { left: selected.offsetLeft, width: selected.offsetWidth } : undefined)
+    if (!selected) return setThumb(undefined)
+    // Rects rather than offsets, which round to whole pixels.
+    const from = group.getBoundingClientRect().left - group.scrollLeft
+    const { left, width } = selected.getBoundingClientRect()
+    setThumb({ left: left - from, width })
   }
 
   onMount(() => {
     measure()
-    // Option widths change as the web font loads and at the narrow breakpoint.
+    // Option widths change as the web font loads and at the narrow breakpoint,
+    // which a group that fills its row doesn't show in its own width.
     const observer = new ResizeObserver(measure)
-    observer.observe(group)
+    for (const element of [group, ...group.querySelectorAll('button')]) observer.observe(element)
     const frame = requestAnimationFrame(() => setAnimated(true))
     onCleanup(() => {
       observer.disconnect()
