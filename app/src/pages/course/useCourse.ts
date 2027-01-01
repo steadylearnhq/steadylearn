@@ -238,8 +238,8 @@ export function useCourse(id: () => string) {
     }
   }
 
-  /** The trailer, while the course_previews gate is on. */
-  const trailer = () => (gate('course_previews') ? loaded()?.trailer : undefined)
+  /** The trailer, for anyone not enrolled, while the course_previews gate is on. */
+  const trailer = () => (!enrolled() && gate('course_previews') ? loaded()?.trailer : undefined)
 
   const findCourse = (courseId: string) => listed()?.courses.find((c) => c.id === courseId)
   /** Courses that make this one easier; one the catalog doesn't list is left out. */

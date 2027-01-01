@@ -9,6 +9,7 @@ import Progress from '../../components/Progress'
 import { formatLength, plural, type Course } from '../../data/catalog'
 import { subject } from '../../lib/subject'
 import { useAccent } from '../../lib/accent'
+import { goBack } from '../../lib/history'
 import { usePageTitle } from '../../lib/title'
 import NotFound from '../NotFound'
 import { PRICE } from '../subscription/plans'
@@ -71,9 +72,9 @@ export default function CoursePage() {
       <Match when={loaded()}>
         {(c) => (
           <main class={styles.page} style={subject(c().domain).vars}>
-            <Button variant="soft" size="sm" href="/catalog" class={styles.back}>
+            <Button variant="plain" size="sm" href="/catalog" class={styles.back} onClick={goBack}>
               <Back />
-              Back to courses
+              Back
             </Button>
 
             <section class={styles.hero}>
@@ -202,11 +203,11 @@ export default function CoursePage() {
             <Show when={previewing() && trailer()}>
               {(t) => (
                 <CoursePreview course={c()} trailer={t()} onClose={() => setPreviewing(false)}>
-                  {(leaveBy) => (
+                  {(leaveByStart) => (
                     <MainAction
                       page={page}
                       onPress={() => {
-                        leaveBy(enrolled() ? 'continue' : 'start')
+                        leaveByStart()
                         // Enrolling stays on the page, which says if it fails; a link leaves it, and the preview with it.
                         if (page.action()?.kind === 'start') setPreviewing(false)
                       }}

@@ -13,19 +13,18 @@ const SEEK_STEP = 5
 const MARKS = [25, 50, 75, 100]
 
 /**
- * How a preview was closed, as preview_close reports it. `start` and `continue`
- * are the button under the player, for someone not enrolled and for someone who
- * is; `other` is the page unmounting it for any other reason.
+ * How a preview was closed, as preview_close reports it. `start` is the button
+ * under the player; `other` is the page unmounting it for any other reason.
  */
-type Via = 'button' | 'backdrop' | 'esc' | 'start' | 'continue' | 'other'
+type Via = 'button' | 'backdrop' | 'esc' | 'start' | 'other'
 
 type Props = {
   /** The course it is of; its slug is on every preview event. */
   course: { id: string; domain: string; title: string }
   trailer: Trailer
   onClose: () => void
-  /** What to do next, under the player. It says which way it leaves the preview just before it does. */
-  children?: (leaveBy: (how: 'start' | 'continue') => void) => JSX.Element
+  /** How to start the course, under the player. It calls `leaveByStart` just before it leaves the preview. */
+  children?: (leaveByStart: () => void) => JSX.Element
 }
 
 /** 95 seconds as "1:35". */
@@ -310,7 +309,7 @@ export default function CoursePreview(props: Props) {
             </button>
           </div>
 
-          <Show when={props.children}>{(next) => <div class={styles.next}>{next()((how) => (via = how))}</div>}</Show>
+          <Show when={props.children}>{(next) => <div class={styles.next}>{next()(() => (via = 'start'))}</div>}</Show>
         </div>
       </div>
     </Portal>
