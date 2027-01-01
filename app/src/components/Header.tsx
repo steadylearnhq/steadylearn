@@ -1,9 +1,9 @@
-import { useLocation, useNavigate } from '@solidjs/router'
+import { useLocation } from '@solidjs/router'
 import { For, Show } from 'solid-js'
 import { accent } from '../lib/accent'
-import { authReady, signOut, user } from '../lib/auth'
+import { authReady, user } from '../lib/auth'
 import { subject } from '../lib/subject'
-import AccountMenu from './AccountMenu'
+import AccountLink from './AccountLink'
 import Button from './Button'
 import Logo from './Logo'
 import { HOME } from './RouteGuards'
@@ -19,12 +19,6 @@ const MEMBER_NAV = [{ label: 'Home', href: HOME, spare: true }, COURSES]
 
 export default function Header() {
   const location = useLocation()
-  const navigate = useNavigate()
-
-  // Replace, so Back doesn't return to the members-only page just left. Google
-  // sessions never get here: Amplify sends the browser through Cognito's
-  // /logout, which returns to VITE_COGNITO_OAUTH_REDIRECT_SIGN_OUT (/login).
-  const logOut = () => signOut().then(() => navigate('/login', { replace: true }))
 
   // A course's page and the member's own courses sit under Courses.
   const underCourses = () => location.pathname.startsWith('/courses/') || location.pathname === '/my-courses'
@@ -73,7 +67,7 @@ export default function Header() {
               </Button>
             }
           >
-            {(u) => <AccountMenu user={u()} onSignOut={() => void logOut()} />}
+            {(u) => <AccountLink user={u()} />}
           </Show>
         </Show>
       </div>

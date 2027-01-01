@@ -37,7 +37,7 @@ const TERMS: LegalDoc = {
     },
     {
       title: 'Cancellation and refunds',
-      body: 'You can cancel at any time from the Subscription page. Access continues until the end of the period you have paid for. If you cancel within 14 days of your first payment, you can ask for a full refund.',
+      body: 'You can cancel at any time from your Account page. Access continues until the end of the period you have paid for. If you cancel within 14 days of your first payment, you can ask for a full refund.',
     },
     {
       title: 'Acceptable use',

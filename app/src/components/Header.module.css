@@ -25,9 +25,8 @@
   transform: translateY(calc(-100% - 2px));
 }
 
-/* Never out of sight while the keyboard or the account menu is in it. */
-.header:has(:focus-visible),
-.header:has([aria-expanded='true']) {
+/* Never out of sight while the keyboard is in it. */
+.header:has(:focus-visible) {
   transform: none;
 }
 
