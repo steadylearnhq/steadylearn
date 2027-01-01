@@ -1,6 +1,7 @@
 import { Navigate, useLocation, useNavigate, useParams } from '@solidjs/router'
 import { createEffect, createResource, createSignal, For, Match, Show, Switch } from 'solid-js'
 import Button from '../../components/Button'
+import { COURSES } from '../../data/catalog'
 import { useAccent } from '../../lib/accent'
 import { ApiError } from '../../lib/api'
 import { loadBilling } from '../../lib/billing'
@@ -20,16 +21,6 @@ import ReviewStage from './stages/ReviewStage'
 import styles from './Lesson.module.css'
 
 /**
- * The lesson with its course's domain, for its colours. The API sends that
- * only with the catalog, which the header asks for too; without it the lesson
- * is drawn in the brand's pink.
- */
-async function loadLesson({ id, code }: { id: string; code: string }) {
-  const [lesson, catalog] = await Promise.all([fetchLesson(id, code), fetchCatalog().catch(() => undefined)])
-  return { ...lesson, domain: catalog?.courses.find((c) => c.id === lesson.course.id)?.domain }
-}
-
-/**
  * A lesson's page: a tab for each of its stages, showing one at a time. The
  * stage is its number in the URL, counting from 1, since kinds can repeat. The
  * API decides who gets in: a member who needs a subscription is shown what it
@@ -39,7 +30,10 @@ export default function Lesson() {
   const params = useParams<{ id: string; code: string; stage?: string }>()
   const location = useLocation()
   const navigate = useNavigate()
-  const [lesson, { mutate, refetch }] = createResource(() => ({ id: params.id, code: params.code }), loadLesson)
+  const [lesson, { mutate, refetch }] = createResource(
+    () => ({ id: params.id, code: params.code }),
+    ({ id, code }) => fetchLesson(id, code),
+  )
   // Reading an errored resource throws, so the page reads this instead.
   const loaded = () => (lesson.state === 'ready' ? lesson() : undefined)
   const status = () => (lesson.error instanceof ApiError ? lesson.error.status : undefined)
@@ -48,7 +42,19 @@ export default function Lesson() {
     const l = loaded()
     return l ? `${l.code} ${l.title}` : ''
   })
-  useAccent(() => loaded()?.domain)
+
+  // The course's domain gives the lesson its colours, and the API sends it only
+  // with the catalog. The lesson doesn't wait for that: the app's own copy knows
+  // today's courses, and one it doesn't know is pink until the catalog is in.
+  const [catalog] = createResource(
+    () => params.id,
+    () => fetchCatalog().catch(() => undefined),
+  )
+  const domain = () => {
+    const inCourse = (c: { id: string }) => c.id === params.id
+    return (catalog()?.courses.find(inCourse) ?? COURSES.find(inCourse))?.domain
+  }
+  useAccent(() => (loaded() ? domain() : undefined))
 
   /** The current stage's index in the lesson, or undefined when the URL names none of its stages. */
   const stageIndex = () => {
@@ -125,7 +131,7 @@ export default function Lesson() {
       </Match>
       <Match when={loaded()}>
         {(l) => (
-          <main class={styles.page} style={l().domain ? subject(l().domain!).vars : undefined}>
+          <main class={styles.page} style={domain() ? subject(domain()!).vars : undefined}>
             <div class={styles.head}>
               <div class={styles.heading}>
                 <a href={courseHref(l())} class={styles.course}>
