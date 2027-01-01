@@ -6,6 +6,7 @@ import { plural, type Course } from '../../data/catalog'
 import { useAccent } from '../../lib/accent'
 import { authReady, user } from '../../lib/auth'
 import { fetchCatalog } from '../../lib/catalog'
+import { followEnrollments } from '../../lib/follow'
 import { useMedia } from '../../lib/media'
 import { subject } from '../../lib/subject'
 import { usePageTitle } from '../../lib/title'
@@ -26,7 +27,8 @@ import styles from './Catalog.module.css'
 export default function Catalog() {
   usePageTitle('Courses')
   // Asked again on signing in or out, since a member's catalog carries their enrollments.
-  const [catalog, { refetch }] = createResource(() => authReady() && (user()?.id ?? 'visitor'), () => fetchCatalog())
+  const [catalog, { mutate, refetch }] = createResource(() => authReady() && (user()?.id ?? 'visitor'), () => fetchCatalog())
+  followEnrollments({ data: catalog, load: fetchCatalog, mutate, refetch })
   // Reading an errored resource throws, so everything below reads this instead.
   const loaded = () => (catalog.state === 'ready' ? catalog() : undefined)
 

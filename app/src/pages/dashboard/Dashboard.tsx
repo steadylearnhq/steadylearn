@@ -12,6 +12,7 @@ import { user } from '../../lib/auth'
 import { billing, CHECKOUT_HREF, loadBilling, subscribed } from '../../lib/billing'
 import { fetchCourse } from '../../lib/catalog'
 import { enroll } from '../../lib/enrollments'
+import { followEnrollments } from '../../lib/follow'
 import { lessonHref } from '../../lib/lessons'
 import type { MyCourse } from '../../lib/myCourses'
 import { track } from '../../lib/statsig'
@@ -36,7 +37,19 @@ const recoverFocus = () => {
 export default function Dashboard() {
   usePageTitle('Home')
 
-  const [data, { refetch }] = createResource(() => user()?.id, loadHome)
+  const [data, { mutate, refetch }] = createResource(() => user()?.id, loadHome)
+  // Starting a course enrolls and then leaves for its first lesson, so the page isn't redrawn in between.
+  const [starting, setStarting] = createSignal(false)
+  followEnrollments({
+    data,
+    load: loadHome,
+    mutate: (value) => {
+      mutate(value)
+      recoverFocus()
+    },
+    refetch,
+    hold: starting,
+  })
   // Reading an errored resource throws, so the page reads this instead.
   const home = createMemo(() => (data.state === 'ready' ? homeOf(data(), billing() && subscribed()) : undefined))
 
@@ -78,7 +91,7 @@ export default function Dashboard() {
           {(h) => (
             <>
               <div class={styles.top}>
-                <Next step={h().next} />
+                <Next step={h().next} starting={starting()} setStarting={setStarting} />
                 <div class={styles.stats}>
                   <Streak days={streak() ?? 0} open={h().open} />
                   <Calibration score={h().calibration} />
@@ -114,13 +127,12 @@ export default function Dashboard() {
 }
 
 /** The one thing to do next: go on with a course, begin one, or, with nothing left to begin, where that leaves them. */
-function Next(props: { step: NextStep }) {
+function Next(props: { step: NextStep; starting: boolean; setStarting: (starting: boolean) => void }) {
   const navigate = useNavigate()
   const going = () => (props.step.kind === 'continue' ? props.step : undefined)
   const begin = () => (props.step.kind === 'start' ? props.step : undefined)
   const done = () => (props.step.kind === 'done' ? props.step : undefined)
 
-  const [starting, setStarting] = createSignal(false)
   const [startFailed, setStartFailed] = createSignal(false)
   let gone = false
   onCleanup(() => (gone = true))
@@ -129,15 +141,15 @@ function Next(props: { step: NextStep }) {
   // out, the course's page has it. A 402 means billing changed since it loaded,
   // so it is asked for again, and the page offers the subscription instead.
   const start = async (course: Course) => {
-    if (starting()) return
-    setStarting(true)
+    if (props.starting) return
+    props.setStarting(true)
     setStartFailed(false)
     try {
       await enroll(course.id)
       track('course_enroll', { course_id: course.id })
     } catch (error) {
       setStartFailed(true)
-      setStarting(false)
+      props.setStarting(false)
       if (error instanceof ApiError && error.status === 402) {
         await loadBilling(true).catch(() => {})
         if (!gone) recoverFocus()
@@ -212,7 +224,7 @@ function Next(props: { step: NextStep }) {
               </Show>
               <div class={styles.actions}>
                 {/* Not `disabled`, which would drop the keyboard's focus. */}
-                <Button size="lg" classList={{ [styles.waiting]: starting() }} aria-disabled={starting()} onClick={() => void start(c())}>
+                <Button size="lg" classList={{ [styles.waiting]: props.starting }} aria-disabled={props.starting} onClick={() => void start(c())}>
                   Start
                 </Button>
                 <Button size="lg" variant="card" href={courseHref(c().id)}>
