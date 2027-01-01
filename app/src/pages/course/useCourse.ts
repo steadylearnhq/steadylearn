@@ -39,7 +39,7 @@ export function useCourse(id: () => string) {
   const notFound = () => course.error instanceof ApiError && course.error.status === 404
 
   /** The course carries the member's enrollment, so it is known as soon as the page is. */
-  const enrolled = () => loaded()?.enrollment
+  const enrolled = () => (member() ? loaded()?.enrollment : undefined)
 
   // A course that isn't free needs a subscription. Until the member's billing
   // state is known nothing shows locked; if it can't be had, the page offers
@@ -265,3 +265,5 @@ export function useCourse(id: () => string) {
     chapters,
   }
 }
+
+export type CourseState = ReturnType<typeof useCourse>
