@@ -55,3 +55,5 @@ saying why.
   pushing, and say in **What** that they passed.
 - Once the PR is open, link it to its ticket and move the ticket to In Review
   (the `linear-issue-flow` skill).
+- Turn on auto-merge: `gh pr merge <number> --auto --squash`. Skip it when the
+  user wants to review the PR before it merges.
