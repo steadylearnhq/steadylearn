@@ -37,7 +37,7 @@ const store = createRoot(() => {
 
 export const consent = store.consent
 export const setConsent = store.setConsent
-/** Whether analytics may run. Nothing loads analytics yet; it must check this first. */
+/** Whether analytics may run; `statsig.ts` checks it before storing or sending anything. */
 export const analyticsAllowed = () => consent() === 'all'
 export const settingsOpen = store.settingsOpen
 export const openCookieSettings = () => store.setSettingsOpen(true)

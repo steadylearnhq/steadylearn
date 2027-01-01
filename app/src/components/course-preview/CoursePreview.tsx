@@ -22,8 +22,6 @@ type Via = 'button' | 'backdrop' | 'esc' | 'start' | 'continue' | 'other'
 type Props = {
   /** The course it is of; its slug is on every preview event. */
   course: { id: string; domain: string; title: string }
-  /** Where the preview was opened from. */
-  source: 'sheet' | 'course_page'
   trailer: Trailer
   onClose: () => void
   /** What to do next, under the player. It says which way it leaves the preview just before it does. */
@@ -49,8 +47,7 @@ const isHls = (url: string) => {
  * The course's trailer in a modal. It opens paused at 0:00 and plays only when
  * asked. Closing it unmounts it, which stops playback and the download, so it
  * opens at 0:00 again next time. While it is open it owns the keyboard: Esc,
- * Space, Tab and the arrows never reach what lies under it, such as the course
- * sheet, which would otherwise close or change course.
+ * Space, Tab and the arrows never reach what lies under it.
  */
 export default function CoursePreview(props: Props) {
   let panel!: HTMLDivElement
@@ -71,7 +68,7 @@ export default function CoursePreview(props: Props) {
   // Analytics: each event once per opening, the marks as playback first passes
   // them, a seek past one included.
   // Read once: by the time the page unmounts the preview, its course may be gone.
-  const base = { course_id: props.course.id, source: props.source }
+  const base = { course_id: props.course.id, source: 'course_page' }
   let played = false
   let reached = 0
   let via: Via = 'other'

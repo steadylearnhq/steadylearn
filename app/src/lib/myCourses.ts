@@ -5,7 +5,6 @@ import type { Enrollment } from './enrollments'
 /** A course the member is enrolled in, with the first lesson they haven't done when its syllabus loaded. */
 export type MyCourse = {
   course: Course
-  domainName: string
   enrollment: Enrollment
   finished: boolean
   /** `number` is its place in the course, counting from 1. */
@@ -16,7 +15,7 @@ export type MyCourse = {
  * The member's enrollments, most recent first. The catalog carries them; each
  * course's syllabus is asked for too, for the lesson they're up to. A syllabus
  * that doesn't load only leaves that lesson out. Both requests are the shared
- * ones in `catalog.ts`, so the home page and My courses ask once between them.
+ * ones in `catalog.ts`.
  */
 export async function loadMyCourses(): Promise<MyCourse[]> {
   const catalog = await fetchCatalog()
@@ -31,7 +30,6 @@ export async function loadMyCourses(): Promise<MyCourse[]> {
       const done = new Set(detail?.enrollment?.completedLessons)
       return {
         course,
-        domainName: catalog.domains.find((d) => d.id === course.domain)?.name ?? '',
         enrollment,
         finished: enrollment.progress === 100,
         next: detail?.modules

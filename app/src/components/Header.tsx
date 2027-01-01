@@ -20,8 +20,8 @@ const MEMBER_NAV = [{ label: 'Home', href: HOME, spare: true }, COURSES]
 export default function Header() {
   const location = useLocation()
 
-  // A course's page and the member's own courses sit under Courses.
-  const underCourses = () => location.pathname.startsWith('/courses/') || location.pathname === '/my-courses'
+  // A course's page sits under Courses.
+  const underCourses = () => location.pathname.startsWith('/courses/')
   const current = (href: string) => {
     if (location.pathname === href) return 'page'
     return href === COURSES.href && underCourses() ? 'true' : undefined

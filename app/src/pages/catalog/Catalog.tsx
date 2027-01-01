@@ -109,7 +109,7 @@ export default function Catalog() {
                 />
               </label>
               <LevelPicker value={filters.level()} onChange={filters.setLevel} />
-              <div class={styles.view} classList={{ [styles.pushed]: !user() }}>
+              <div classList={{ [styles.pushed]: !user() }}>
                 <Segmented
                   label="View"
                   hideLabel

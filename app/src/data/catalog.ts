@@ -1,6 +1,4 @@
-import type { CritterKind } from '../components/Critter'
 import type { CourseEnrollment, Enrollment } from '../lib/enrollments'
-import type { LessonStepKey } from './lessonSteps'
 
 export type DomainId = 'dist' | 'db' | 'comp' | 'crypto' | 'ml' | 'prob'
 
@@ -10,34 +8,14 @@ export type Domain = {
   name: string
 }
 
-/** How a domain is drawn. This is design, so it lives here rather than in the API. */
-export type DomainStyle = {
-  kind: CritterKind
-  hue: number
-}
-
-export const DOMAINS: (Domain & DomainStyle & { id: DomainId })[] = [
-  { id: 'dist', name: 'Distributed systems', kind: 'circle', hue: 255 },
-  { id: 'db', name: 'Databases', kind: 'square', hue: 165 },
-  { id: 'comp', name: 'Compilers', kind: 'triangle', hue: 85 },
-  { id: 'crypto', name: 'Cryptography', kind: 'diamond', hue: 205 },
-  { id: 'ml', name: 'Inference', kind: 'pill', hue: 330 },
-  { id: 'prob', name: 'Probability', kind: 'die', hue: 290 },
+export const DOMAINS: (Domain & { id: DomainId })[] = [
+  { id: 'dist', name: 'Distributed systems' },
+  { id: 'db', name: 'Databases' },
+  { id: 'comp', name: 'Compilers' },
+  { id: 'crypto', name: 'Cryptography' },
+  { id: 'ml', name: 'Inference' },
+  { id: 'prob', name: 'Probability' },
 ]
-
-export const DOMAIN_BY_ID = Object.fromEntries(DOMAINS.map((d) => [d.id, d])) as Record<DomainId, (typeof DOMAINS)[number]>
-
-/** A domain the API adds before the app has a style for it gets this one. */
-const FALLBACK_STYLE: DomainStyle = { kind: 'circle', hue: 250 }
-
-export const domainStyle = (id: string): DomainStyle => DOMAIN_BY_ID[id as DomainId] ?? FALLBACK_STYLE
-
-/** The name from the app's own copy of the domains, for the pages the API does not serve yet. */
-export const domainName = (id: string) => DOMAIN_BY_ID[id as DomainId]?.name ?? id
-
-/** The small colored dot that marks a domain in lists. */
-export const domainDot = (id: string) =>
-  id in DOMAIN_BY_ID ? `oklch(0.7 0.13 ${domainStyle(id).hue})` : 'var(--faint)'
 
 export type Level = 'foundational' | 'intermediate' | 'advanced'
 
@@ -82,6 +60,9 @@ export type Catalog = {
   /** The member's own, sent only when they are signed in and have some. */
   enrollments?: Enrollment[]
 }
+
+/** The building blocks a lesson is assembled from. */
+export type LessonStepKey = 'watch' | 'read' | 'build' | 'trace' | 'range' | 'bet' | 'break' | 'postmortem'
 
 /** Something the learner can do after the course; `lesson` is the code of the lesson that teaches it, or empty. */
 export type Outcome = { statement: string; lesson: string }

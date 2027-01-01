@@ -123,9 +123,7 @@ for Cognito auth. Paths in this section are relative to `app/`.
   `--pop` for surfaces, `--fg`/`--onfg`, `--dim`, `--soft`, `--mut` for text,
   `--edge`, `--line` for outlines, `--hover`, `--focus`, `--bad`, `--ease`, and
   five per subject (`--dist-bg`, `-g`, `-s`, `-t`, `-m`, and so on). Use them
-  rather than raw colours, so both themes hold. The old names (`--paper`,
-  `--ink`, `--muted`, `--tomato`, …) are aliases for pages not yet redesigned:
-  don't use them in new code.
+  rather than raw colours, so both themes hold.
 - **Subjects** are drawn through `subject(domainId)` in `src/lib/subject.ts`:
   put its `vars` on an element's `style` and the CSS inside reads `--sub-bg`,
   `--sub-g`, `--sub-s`, `--sub-t` and `--sub-m`, whichever subject it is.

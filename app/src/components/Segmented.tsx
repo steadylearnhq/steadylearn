@@ -2,19 +2,16 @@ import { For, Show, createEffect, createSignal, on, onCleanup, onMount, type JSX
 import styles from './Segmented.module.css'
 
 /**
- * `count`, when given, follows the label, e.g. how many items the option shows.
- * `icon` goes before it, and stands alone below 1240px, where the label is left
+ * `icon` goes before the label, and stands alone below 1240px, where the label is left
  * to screen readers; give one to every option or to none.
  */
-type Option<T> = { value: T; label: string; count?: number; icon?: () => JSX.Element }
+type Option<T> = { value: T; label: string; icon?: () => JSX.Element }
 
 type SegmentedProps<T> = {
   label: string
   /** Names the group for screen readers only. */
   hideLabel?: boolean
   options: Option<T>[]
-  /** `md`, the default, is the design's; `sm` is a smaller one from before it. */
-  size?: 'sm' | 'md'
   value: T
   onChange: (value: T) => void
 }
@@ -61,7 +58,7 @@ export default function Segmented<T>(props: SegmentedProps<T>) {
       <div
         ref={group}
         class={styles.group}
-        classList={{ [styles.md]: props.size !== 'sm', [styles.icons]: props.options.some((o) => o.icon) }}
+        classList={{ [styles.icons]: props.options.some((o) => o.icon) }}
         role="group"
         aria-label={props.label}
       >
@@ -85,9 +82,6 @@ export default function Segmented<T>(props: SegmentedProps<T>) {
             >
               {o.icon?.()}
               <span class={styles.text}>{o.label}</span>
-              <Show when={o.count !== undefined}>
-                <span class={styles.count}>{o.count}</span>
-              </Show>
             </button>
           )}
         </For>
