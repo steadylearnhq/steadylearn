@@ -42,7 +42,7 @@ export default function SubjectPanel(props: SubjectPanelProps) {
         </For>
       </ul>
       <Show when={folding()}>
-        <button type="button" class={styles.more} aria-expanded={props.open} onClick={() => props.onToggle()}>
+        <button type="button" id={`more-${props.group.domain.id}`} class={styles.more} aria-expanded={props.open} onClick={() => props.onToggle()}>
           {props.open ? 'Show fewer' : `Show ${props.group.courses.length - SHOWN} more`}
           <Chevron size={20} stroke={2.75} up={props.open} />
         </button>

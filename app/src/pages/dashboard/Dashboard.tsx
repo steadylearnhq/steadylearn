@@ -30,7 +30,7 @@ const NEXT_TITLE_ID = 'next-title'
 
 /** Moves focus to the next step's title if the control that had it has just left the page, so keyboard users keep their place. */
 const recoverFocus = () => {
-  if (document.activeElement === document.body) document.getElementById(NEXT_TITLE_ID)?.focus()
+  if (document.activeElement === document.body) document.getElementById(NEXT_TITLE_ID)?.focus({ preventScroll: true })
 }
 
 /** The signed-in home: the lesson the member is up to, their streak and calibration, and what else to take. */
@@ -43,15 +43,15 @@ export default function Dashboard() {
   followEnrollments({
     data,
     load: loadHome,
-    mutate: (value) => {
-      mutate(value)
-      recoverFocus()
-    },
+    mutate,
     refetch,
     hold: starting,
+    focusInstead: () => document.getElementById(NEXT_TITLE_ID),
   })
   // Reading an errored resource throws, so the page reads this instead.
-  const home = createMemo(() => (data.state === 'ready' ? homeOf(data(), billing() && subscribed()) : undefined))
+  // Apart from `home`, which would otherwise redraw the page each time billing is read again with the same answer.
+  const entitled = createMemo(() => billing() && subscribed())
+  const home = createMemo(() => (data.state === 'ready' ? homeOf(data(), entitled()) : undefined))
 
   // The error stays up while it's tried again, so the button keeps its place and its focus.
   const retry = async () => {
