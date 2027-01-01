@@ -22,7 +22,7 @@ export function RequireAuth(props: RouteSectionProps) {
   )
 }
 
-/** Wraps the public marketing routes, which signed-in visitors skip for their dashboard. */
+/** Wraps the landing page, which signed-in visitors skip for their dashboard. */
 export function GuestOnly(props: RouteSectionProps) {
   return (
     <Show when={authReady()}>

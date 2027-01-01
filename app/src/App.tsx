@@ -58,7 +58,6 @@ function App() {
       <Route component={Layout}>
         <Route component={GuestOnly}>
           <Route path="/" component={Landing} />
-          <Route path="/pricing" component={Pricing} />
         </Route>
         <Route component={RequireAuth}>
           <Route path="/dashboard" component={Dashboard} />
@@ -67,9 +66,10 @@ function App() {
           <Route path="/account" component={Account} />
           <Route path="/subscription" component={ToAccount} />
         </Route>
-        {/* Open to everyone: members see their progress on the catalog and a course, and need the terms as much as visitors do. */}
+        {/* Open to everyone: members see their progress on the catalog and a course and their plan on the pricing page, and need the terms as much as visitors do. */}
         <Route path="/catalog" component={Catalog} />
         <Route path="/courses/:id" component={CoursePage} />
+        <Route path="/pricing" component={Pricing} />
         <Route path="/terms" component={Terms} />
         <Route path="/privacy" component={Privacy} />
         <Route path="*" component={NotFound} />
