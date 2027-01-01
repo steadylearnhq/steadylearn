@@ -40,7 +40,7 @@ export type Payment = {
 export const SUBSCRIBE_HREF = '/signup?redirect=/subscription/checkout'
 
 // The member's billing state is fetched once per page load and kept in one
-// app-wide signal, so the account menu and the Subscription page agree. Every
+// app-wide signal, so every page agrees. Every
 // change answers with the new state, which replaces it. It is kept with the
 // member it belongs to, so signing out or in mid-visit never shows someone
 // else's.
@@ -141,7 +141,7 @@ export async function startCheckout() {
 }
 
 // A portal link signs the member in to Creem's portal. It is asked for when the
-// Subscription page opens, so the portal opens in a new tab the moment it's
+// Account page opens, so the portal opens in a new tab the moment it's
 // clicked. Creem doesn't say how long a link lasts, so one older than
 // PORTAL_LINK_MAX_AGE is asked for again, and each is used for one trip.
 const PORTAL_LINK_MAX_AGE = 5 * 60_000
@@ -204,35 +204,18 @@ export function openPortal(): Promise<void> | undefined {
   )
 }
 
-/** A subscription date as the design writes dates: 3 November 2026. */
-export const formatBillingDate = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : ''
-
 // Short months as the design writes them; en-GB would write September as "Sept".
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
-/** A date in a fact or a payment row: 3 Nov 2026. */
+/** A date in a payment row: 3 Nov 2026. */
 export const formatShortDate = (iso: string) => {
   const d = new Date(iso)
   return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`
 }
 
-/** A day of the period bar: 3 Nov. */
-export const formatDay = (date: Date | string) => {
-  const d = new Date(date)
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}`
-}
-
-/** A day in a sentence: 3 November. */
-export const formatDayLong = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })
-
-/** A month: Mar 2026, or March 2026 when `long`. */
-export const formatMonth = (iso: string, long = false) => {
-  const d = new Date(iso)
-  return long
-    ? d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
-    : `${MONTHS[d.getMonth()]} ${d.getFullYear()}`
-}
+/** A day in a sentence: 3 November, kept on one line. */
+export const formatDayLong = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }).replace(' ', '\u00a0')
 
 /** An amount in cents in its currency: $24.00. */
 export const formatAmount = (cents: number, currency: string) => {
@@ -242,6 +225,3 @@ export const formatAmount = (cents: number, currency: string) => {
     return `${(cents / 100).toFixed(2)} ${currency}` // a currency code Intl doesn't know
   }
 }
-
-/** Whole days from now until `iso`, never below 0. */
-export const daysUntil = (iso: string) => Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000))

@@ -1,8 +1,9 @@
-import { Route, Router, type RouteSectionProps } from '@solidjs/router'
+import { Navigate, Route, Router, useLocation, type RouteSectionProps } from '@solidjs/router'
 import CookieBanner from './components/CookieBanner'
 import Footer from './components/Footer'
 import Header from './components/Header'
 import { GuestOnArrival, GuestOnly, RequireAuth } from './components/RouteGuards'
+import Account from './pages/account/Account'
 import Auth from './pages/auth/Auth'
 import ExternalAuth from './pages/auth/ExternalAuth'
 import Catalog from './pages/catalog/Catalog'
@@ -14,7 +15,6 @@ import MyCourses from './pages/my-courses/MyCourses'
 import NotFound from './pages/NotFound'
 import Pricing from './pages/pricing/Pricing'
 import Checkout from './pages/subscription/Checkout'
-import Subscription from './pages/subscription/Subscription'
 import { Privacy, Terms } from './pages/legal/Legal'
 
 function Layout(props: RouteSectionProps) {
@@ -25,6 +25,12 @@ function Layout(props: RouteSectionProps) {
       <Footer />
     </div>
   )
+}
+
+/** The subscription moved to the account page. Creem still returns members here after checkout, so the query goes along. */
+function ToAccount() {
+  const location = useLocation()
+  return <Navigate href={`/account${location.search}`} />
 }
 
 /** Wraps every route, so the cookie sheet covers the standalone pages too. */
@@ -59,7 +65,8 @@ function App() {
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/my-courses" component={MyCourses} />
           <Route path="/courses/:id" component={CoursePage} />
-          <Route path="/subscription" component={Subscription} />
+          <Route path="/account" component={Account} />
+          <Route path="/subscription" component={ToAccount} />
         </Route>
         {/* Open to everyone: members see their progress on the catalog and need the terms as much as visitors do. */}
         <Route path="/catalog" component={Catalog} />

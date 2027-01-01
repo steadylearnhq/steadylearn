@@ -27,6 +27,8 @@ npm run preview  # serve the production build
   files a page draws
 - `scripts/pixel-art.mjs`: copies `art/` from the design's source file
 - `src/pages/landing/`: the public landing page, one file per section
+- `src/pages/account/`: the member's profile, subscription and settings, and the
+  page after subscribing. `/subscription` redirects here
 - `src/data/`: static content used by the pages
 
 ## Feature flags and experiments
