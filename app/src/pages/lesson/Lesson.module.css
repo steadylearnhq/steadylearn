@@ -91,6 +91,11 @@
   margin-left: auto;
 }
 
+/* As wide as "Finish lesson", so saying it is saving doesn't move it. */
+.finish {
+  min-width: calc(56px + 6.1em);
+}
+
 .status {
   display: flex;
   flex-direction: column;
