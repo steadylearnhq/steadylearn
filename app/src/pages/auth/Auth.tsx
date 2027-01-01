@@ -14,6 +14,7 @@ import Button from '../../components/Button'
 import PeekingCard from '../../components/pixel/PeekingCard'
 import { HOME, safeRedirect } from '../../components/RouteGuards'
 import { authMessage, errorName, rememberRedirect, user } from '../../lib/auth'
+import { CHECKOUT_HREF } from '../../lib/billing'
 import { track } from '../../lib/statsig'
 import { usePageTitle } from '../../lib/title'
 import AuthPage from './AuthPage'
@@ -312,13 +313,14 @@ export default function Auth() {
     if (loggedIn() && user()) navigate(next(), { replace: true })
   })
 
-  const paying = () => next().startsWith('/subscription')
+  /** The page `next` opens, without its query, hash or last slash. */
+  const nextPage = () => next().replace(/[?#].*/, '').replace(/(.)\/$/, '$1')
+  const paying = () => nextPage() === CHECKOUT_HREF
   /** The welcome's button, which says where `next` goes. */
   const onward = () => {
     if (paying()) return 'Continue to checkout'
-    const path = next().replace(/[?#].*/, '')
-    if (path === HOME) return 'Go to your home'
-    return /^\/courses\/[^/]+\/?$/.test(path) ? 'Go to the course' : 'Continue'
+    if (nextPage() === HOME) return 'Go to your home'
+    return /^\/courses\/[^/]+$/.test(nextPage()) ? 'Go to the course' : 'Continue'
   }
 
   const heading = () => {
