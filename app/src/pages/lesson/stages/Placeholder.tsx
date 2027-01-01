@@ -1,17 +1,26 @@
+import AnimalArt from '../../../components/pixel/AnimalArt'
+import { accent } from '../../../lib/accent'
+import { subject } from '../../../lib/subject'
 import styles from './Placeholder.module.css'
 
 type PlaceholderProps = {
-  /** What will stand here, named in the middle of the box. */
+  /** Says what isn't here yet. */
   label: string
-  /** Sizes the box: each stage gives it the room its real content will take. */
+  /** Sizes the panel: each stage gives it the room its real content will take. */
   class?: string
 }
 
-/** A striped, labelled box holding the place of content that doesn't exist yet. */
+/** A panel in the subject's colours, with its animal, holding the place of content that doesn't exist yet. */
 export default function Placeholder(props: PlaceholderProps) {
+  const animal = () => {
+    const domain = accent()
+    return domain ? subject(domain).animal : 'rabbit'
+  }
+
   return (
     <div class={`${styles.box} ${props.class ?? ''}`}>
-      <span class={styles.label}>{props.label}</span>
+      <AnimalArt animal={animal()} class={styles.animal} />
+      <p class={styles.label}>{props.label}</p>
     </div>
   )
 }

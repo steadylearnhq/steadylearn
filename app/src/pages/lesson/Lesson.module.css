@@ -1,57 +1,139 @@
-/* The whole viewport: a fixed header and footer, and the body between them
-   scrolls on its own, so the page never does. */
-.frame {
-  height: 100vh;
-  height: 100dvh;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  overflow-x: clip;
+.page {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 16px var(--page-pad) 56px;
+  font-size: var(--text);
+  line-height: 1.45;
 }
 
-.body {
-  overflow-y: auto;
+/* The tabs sit at the title's foot, or under it where they don't fit beside it. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 32px;
 }
 
-/* One element for the stage, so the scroll edges can watch its size. */
-.content {
-  padding: 48px 40px;
+.heading {
+  flex: 1 1 480px;
+  min-width: 0;
 }
 
-.loading {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  color: var(--muted);
+.course {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.course,
+.course:hover {
+  color: var(--sub-t, var(--dist-t));
+}
+
+.course:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 8px;
+}
+
+.title {
+  margin: 2px 0 0;
+  font-size: clamp(34px, 3.5vw, 52px);
+  line-height: 1.08;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  overflow-wrap: break-word;
+}
+
+/* A lesson can have more stages than a phone has room for in one row. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.stage {
+  padding-top: 24px;
+}
+
+/* A video as large as it can be with its controls and the way on still in view. */
+.learn {
+  max-width: max(560px, calc((100vh - 360px) * 16 / 9));
+}
+
+/* The lab's title sits closer to the lesson's. */
+.lab {
+  padding-top: 20px;
+}
+
+.empty {
+  min-height: 346px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+  margin-top: 28px;
+}
+
+.learn .actions {
+  margin-top: 32px;
+}
+
+/* On the right, with or without a button before it. */
+.next {
+  margin-left: auto;
+}
+
+/* As wide as "Finish lesson", so saying it is saving doesn't move it. */
+.finish {
+  min-width: calc(56px + 6.1em);
 }
 
 .status {
   display: flex;
-  align-items: baseline;
-  gap: 16px;
-  padding: 48px var(--page-pad);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 48px 0;
 }
 
 .statusTitle {
-  font-size: 18px;
-  font-weight: 800;
-}
-
-.retry {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accentText);
-  font-size: 14px;
+  margin: 0;
+  font-size: clamp(28px, 2.5vw, 36px);
+  line-height: 1.15;
   font-weight: 700;
-  cursor: pointer;
+  letter-spacing: -0.03em;
 }
 
-.retry:hover {
-  color: var(--ink);
+.loading {
+  margin: 0;
+  padding: 48px 0;
+  font-size: 20px;
+  color: var(--dim);
 }
 
-@media (max-width: 860px) {
-  .content {
-    padding: 32px 20px;
+@media (max-width: 899px) {
+  .page {
+    padding-top: 8px;
+  }
+
+  /* The design has three tabs; a fourth still fits the row with less room in each. */
+  .many a {
+    padding: 0 12px;
+  }
+
+  .learn {
+    max-width: none;
+  }
+
+  .empty {
+    min-height: 310px;
   }
 }

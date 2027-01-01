@@ -4,13 +4,17 @@ import type { CourseDetail, Lesson, Module, Outcome } from '../../data/catalog'
 import { ApiError } from '../../lib/api'
 import { authReady, user } from '../../lib/auth'
 import { canTake, CHECKOUT_HREF, loadBilling } from '../../lib/billing'
-import { fetchCatalog, fetchCourse } from '../../lib/catalog'
+import { enrollmentChanges, fetchCatalog, fetchCourse } from '../../lib/catalog'
 import { enroll, leaveFeedback, setLessonDone, type CourseEnrollment, type Feedback } from '../../lib/enrollments'
 import { lessonHref } from '../../lib/lessons'
 import { gate, track } from '../../lib/statsig'
 
-/** What the page's main button does; a `start` enrolls the member, the others are links. */
-export type CourseAction = { kind: 'start' } | { kind: 'signup' | 'subscribe' | 'continue'; href: string }
+/**
+ * What the page's main button does; a `start` enrolls the member, the others
+ * are links. `locked` starts a course the member needs a subscription for: it
+ * opens the first lesson, which says so.
+ */
+export type CourseAction = { kind: 'start' } | { kind: 'signup' | 'locked' | 'subscribe' | 'continue'; href: string }
 
 /** What didn't work on a lesson: starting the course from it, or saving its mark. */
 type LessonFailure = 'start' | 'save'
@@ -104,20 +108,47 @@ export function useCourse(id: () => string) {
     if (!c) return undefined
     if (!member()) return { kind: 'signup', href: signupHref() }
     if (finished()) return undefined
-    if (locked()) return { kind: 'subscribe', href: CHECKOUT_HREF }
+    if (locked()) {
+      const first = enrolled() ? undefined : nextLesson()
+      return first ? { kind: 'locked', href: lessonHref(c.id, first.code) } : { kind: 'subscribe', href: CHECKOUT_HREF }
+    }
     if (!access()) return undefined
     if (!enrolled()) return { kind: 'start' }
     const next = nextLesson()
     return next && { kind: 'continue', href: lessonHref(c.id, next.code) }
   }
-  /** Where a lesson leads; undefined when opening it means enrolling first, or access isn't known. */
+  /**
+   * Where a lesson leads; undefined when opening it means enrolling first, or
+   * access isn't known. A locked one opens too, and says what it needs.
+   */
   const lessonLink = (l: Lesson) => {
     if (!member()) return signupHref()
-    if (locked()) return CHECKOUT_HREF
-    return enrolled() ? lessonHref(id(), l.code) : undefined
+    return enrolled() || locked() ? lessonHref(id(), l.code) : undefined
   }
 
   const setEnrollment = (enrollment: CourseEnrollment) => setCourse((prev) => prev && { ...prev, enrollment })
+
+  // An enrollment can change from outside this page: a lesson finished just
+  // before coming here may still be saving. Only the enrollment is replaced, so
+  // the page doesn't reload and what the member has open stays open. An answer
+  // from before a later change is dropped, since that change asks again.
+  const followEnrollment = async () => {
+    if (!member()) return
+    if (course.state === 'pending' || course.state === 'refreshing') {
+      void refetch() // the answer on its way may predate the change
+      return
+    }
+    if (!loaded()) return
+    const key = courseKey()
+    const asked = enrollmentChanges()
+    try {
+      const { enrollment } = await fetchCourse(id())
+      if (enrollment && key === courseKey() && asked === enrollmentChanges()) setEnrollment(enrollment)
+    } catch {
+      // The page keeps what it has, which was right until now.
+    }
+  }
+  createEffect(on(enrollmentChanges, () => void followEnrollment(), { defer: true }))
 
   // What went wrong is told where the member acted: on the lesson they picked
   // or marked, or by the main button. It goes when they try again or move on

@@ -50,10 +50,9 @@ function App() {
         <Route path={['/login', '/signup']} component={Auth} />
       </Route>
       <Route path="/external-auth" component={ExternalAuth} />
-      {/* The review before payment stands alone too, and so does a lesson, with its own header and footer. */}
+      {/* The review before payment stands alone too. */}
       <Route component={RequireAuth}>
         <Route path="/subscription/checkout" component={Checkout} />
-        <Route path="/courses/:id/lessons/:code/:stage?" component={Lesson} />
       </Route>
       <Route component={Layout}>
         <Route component={GuestOnly}>
@@ -65,6 +64,7 @@ function App() {
           <Route path="/my-courses" component={() => <Navigate href="/catalog?status=started" />} />
           <Route path="/account" component={Account} />
           <Route path="/subscription" component={ToAccount} />
+          <Route path="/courses/:id/lessons/:code/:stage?" component={Lesson} />
         </Route>
         {/* Open to everyone: members see their progress on the catalog and a course and their plan on the pricing page, and need the terms as much as visitors do. */}
         <Route path="/catalog" component={Catalog} />

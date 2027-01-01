@@ -1,0 +1,116 @@
+.back {
+  padding-left: 12px;
+}
+
+.offer {
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+.title {
+  margin: 0;
+  font-size: 34px;
+  line-height: 1.08;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.lesson {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 22px;
+  padding: 16px 20px;
+  border-radius: 20px;
+  background: var(--sun);
+}
+
+.lock {
+  flex: none;
+  color: var(--sub-g);
+}
+
+.lessonTitle {
+  flex: 1;
+  min-width: 0;
+  font-size: 19px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.length {
+  flex: none;
+  font-size: 16px;
+  color: var(--dim);
+}
+
+.price {
+  margin: 26px 0 16px;
+  line-height: 1.1;
+}
+
+.amount {
+  font-size: 56px;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+}
+
+.period {
+  margin-left: 10px;
+  font-size: 20px;
+  color: var(--dim);
+}
+
+.benefits {
+  margin: 0 0 26px;
+  padding: 0;
+  list-style: none;
+}
+
+.benefits li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 0;
+}
+
+.benefits svg {
+  flex: none;
+}
+
+.subscribe {
+  width: 100%;
+}
+
+.free {
+  margin: 20px 0 0;
+  text-align: center;
+  color: var(--dim);
+}
+
+.freeLink,
+.freeLink:hover {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--fg);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+
+@media (max-width: 899px) {
+  .offer {
+    margin-top: 20px;
+  }
+
+  .lessonTitle {
+    font-size: 18px;
+  }
+}
