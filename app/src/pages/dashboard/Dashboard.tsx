@@ -1,8 +1,12 @@
 import { useNavigate } from '@solidjs/router'
-import { createMemo, createResource, createSignal, For, Match, onCleanup, Show, Switch } from 'solid-js'
+import { createMemo, createResource, createSignal, For, Index, Match, onCleanup, Show, Switch, type JSX } from 'solid-js'
 import Button from '../../components/Button'
-import Critter from '../../components/Critter'
-import { domainStyle, formatLength, levelLabel, plural, type Course } from '../../data/catalog'
+import CoursePicture from '../../components/pixel/CoursePicture'
+import PixelArt from '../../components/pixel/PixelArt'
+import { ANIMALS } from '../../components/pixel/art/animals'
+import { PEEKING } from '../../components/pixel/art/peeking'
+import Progress from '../../components/Progress'
+import { formatLength, levelLabel, plural, type Course } from '../../data/catalog'
 import { ApiError } from '../../lib/api'
 import { user } from '../../lib/auth'
 import { billing, loadBilling, subscribed } from '../../lib/billing'
@@ -11,6 +15,7 @@ import { enroll } from '../../lib/enrollments'
 import { lessonHref } from '../../lib/lessons'
 import type { MyCourse } from '../../lib/myCourses'
 import { track } from '../../lib/statsig'
+import { animalVars, subject } from '../../lib/subject'
 import { usePageTitle } from '../../lib/title'
 import { homeOf, loadHome, streakWeek, type NextStep } from './home'
 import styles from './Dashboard.module.css'
@@ -35,19 +40,25 @@ export default function Dashboard() {
     // Without a name on the account, `name` falls back to the email, which reads oddly in a greeting.
     const name = user()?.name ?? ''
     const first = name.includes('@') ? '' : name.split(' ')[0]
-    return `${home()?.fresh ? 'Welcome' : 'Welcome back'}${first ? `, ${first}` : ''}`
+    return `${home()?.fresh === false ? 'Welcome back' : 'Welcome'}${first ? `, ${first}` : ''}`
   }
 
   return (
     <main class={styles.page} aria-busy={!home() && !data.error}>
       <h1 class={styles.title}>{greeting()}</h1>
-      <Switch fallback={<p class={styles.note}>Loading your courses…</p>}>
+      <Switch fallback={<Loading />}>
         <Match when={data.error}>
-          <div class={styles.note} role="alert">
-            <p>Your courses didn't load.</p>
-            <Button variant="outline" onClick={() => void refetch()}>
-              Try again
-            </Button>
+          <div class={styles.failure} role="alert">
+            <PixelArt art={ANIMALS.frog} class={styles.nextArt} />
+            <div class={styles.nextText}>
+              <h2 class={styles.nextTitle}>Your courses didn't load</h2>
+              <p class={styles.nextMeta}>Check your connection and try again.</p>
+              <div class={styles.actions}>
+                <Button size="lg" onClick={() => void refetch()}>
+                  Try again
+                </Button>
+              </div>
+            </div>
           </div>
         </Match>
         <Match when={home()}>
@@ -56,7 +67,7 @@ export default function Dashboard() {
               <div class={styles.top}>
                 <Next step={h().next} />
                 <div class={styles.stats}>
-                  <Streak days={h().streak} />
+                  <Streak days={h().streak} over={h().next.kind === 'done' && !h().fresh} />
                   <Calibration score={h().calibration} />
                 </div>
               </div>
@@ -73,7 +84,7 @@ export default function Dashboard() {
                   <h2 class={styles.sectionTitle}>
                     {h().locked ? `${h().locked} more ${h().locked === 1 ? 'course' : 'courses'} with a subscription` : 'Start something new'}
                   </h2>
-                  <Button variant="outline" size="sm" href={h().locked ? PRICING_HREF : '/catalog'}>
+                  <Button variant="soft" size="sm" href={h().locked ? PRICING_HREF : '/catalog'}>
                     {h().locked ? 'See pricing' : 'See all courses'}
                   </Button>
                 </div>
@@ -122,121 +133,174 @@ function Next(props: { step: NextStep }) {
   }
 
   return (
-    <section class={styles.next} aria-label="Your next lesson">
-      <Switch>
-        <Match when={going()}>
-          {(g) => {
-            const m = () => g().mine
-            return (
-              <>
-                <p class={styles.kicker}>{m().next ? m().course.title : 'Your course'}</p>
-                <h2 class={styles.nextTitle}>{m().next?.title ?? m().course.title}</h2>
-                <p class={styles.nextMeta}>
-                  {m().next
-                    ? `Lesson ${m().next!.number} of ${m().course.lessonCount}, ${formatLength(m().next!.minutes)}`
-                    : `${lessonsDone(m())} done`}
-                </p>
-                <Bar mine={m()} />
-                <div class={styles.actions}>
-                  <Show
-                    when={!g().locked}
-                    fallback={
-                      <Button size="lg" href={PRICING_HREF}>
-                        Subscribe to continue
-                      </Button>
-                    }
-                  >
-                    <Button size="lg" href={m().next ? lessonHref(m().course.id, m().next!.code) : courseHref(m().course.id)}>
-                      {m().enrollment.lessonsDone ? 'Continue' : 'Start'}
+    <Switch>
+      <Match when={going()}>
+        {(g) => {
+          const m = () => g().mine
+          return (
+            <Panel
+              colours={subject(m().course.domain).vars}
+              art={<CoursePicture course={m().course} class={styles.nextArt} />}
+              kicker={m().next ? m().course.title : 'Your course'}
+              title={m().next?.title ?? m().course.title}
+              meta={
+                m().next
+                  ? `Lesson ${m().next!.number} of ${m().course.lessonCount}, ${formatLength(m().next!.minutes)}`
+                  : `${lessonsDone(m())} done`
+              }
+            >
+              <Progress size="lg" value={m().enrollment.progress} label={`${m().course.title} progress`} class={styles.nextProgress} />
+              <div class={styles.actions}>
+                <Show
+                  when={!g().locked}
+                  fallback={
+                    <Button size="lg" href={PRICING_HREF}>
+                      Subscribe to continue
                     </Button>
-                  </Show>
-                  <Button size="lg" variant="outline" href={courseHref(m().course.id)}>
-                    All lessons
+                  }
+                >
+                  <Button size="lg" href={m().next ? lessonHref(m().course.id, m().next!.code) : courseHref(m().course.id)}>
+                    {m().enrollment.lessonsDone ? 'Continue' : 'Start'}
                   </Button>
-                </div>
-              </>
-            )
-          }}
-        </Match>
-        <Match when={begin()}>
-          {(b) => {
-            const c = () => b().course
-            const free = () => c().isFree && !!billing() && !subscribed()
-            return (
-              <>
-                <p class={styles.kicker}>{b().first ? `Start here${free() ? ", it's free" : ''}` : 'Your next course'}</p>
-                <h2 class={styles.nextTitle}>{c().title}</h2>
-                <p class={styles.nextText}>{c().description}</p>
-                <p class={styles.nextMeta}>
-                  {plural(c().lessonCount, 'lesson')}, {formatLength(c().minutes)}
-                </p>
-                <Show when={startFailed()}>
-                  <p class={styles.failed} role="alert">
-                    The course didn't start. Try again.
-                  </p>
                 </Show>
-                <div class={styles.actions}>
-                  <Button size="lg" disabled={starting()} onClick={() => void start(c())}>
-                    Start
-                  </Button>
-                  <Button size="lg" variant="outline" href={courseHref(c().id)}>
-                    All lessons
-                  </Button>
-                </div>
-              </>
-            )
-          }}
-        </Match>
-        <Match when={done()}>
-          {(d) => {
-            const title = () => {
-              const { finished, locked } = d()
-              if (!finished.length) return 'A subscription opens every course'
-              if (!locked) return "You've finished every course"
-              return `You've finished ${finished.length === 1 ? finished[0].course.title : plural(finished.length, 'course')}`
-            }
-            return (
-              <>
-                <p class={styles.kicker}>{d().finished.length ? 'All done' : 'Start here'}</p>
-                <h2 class={styles.nextTitle}>{title()}</h2>
-                <p class={styles.nextText}>
-                  {d().locked ? 'The rest of the courses come with a subscription.' : 'New courses show up in Courses as they ship.'}
+                <Button size="lg" variant="card" href={courseHref(m().course.id)}>
+                  All lessons
+                </Button>
+              </div>
+            </Panel>
+          )
+        }}
+      </Match>
+      <Match when={begin()}>
+        {(b) => {
+          const c = () => b().course
+          const free = () => c().isFree && !!billing() && !subscribed()
+          return (
+            <Panel
+              colours={b().first ? animalVars('frog') : subject(c().domain).vars}
+              art={
+                <Show when={b().first} fallback={<CoursePicture course={c()} class={styles.nextArt} />}>
+                  <PixelArt art={PEEKING.frog.front} class={styles.nextArt} />
+                </Show>
+              }
+              kicker={b().first ? `Start here${free() ? ", it's free" : ''}` : 'Your next course'}
+              title={c().title}
+              text={c().description}
+              meta={`${plural(c().lessonCount, 'lesson')}, ${formatLength(c().minutes)}`}
+            >
+              <Show when={startFailed()}>
+                <p class={styles.startFailed} role="alert">
+                  The course didn't start. Try again.
                 </p>
-                <div class={styles.actions}>
-                  <Button size="lg" href={d().locked ? PRICING_HREF : '/catalog'}>
-                    {d().locked ? 'See pricing' : 'See all courses'}
-                  </Button>
-                </div>
-              </>
-            )
-          }}
-        </Match>
-      </Switch>
+              </Show>
+              <div class={styles.actions}>
+                <Button size="lg" disabled={starting()} onClick={() => void start(c())}>
+                  Start
+                </Button>
+                <Button size="lg" variant="card" href={courseHref(c().id)}>
+                  All lessons
+                </Button>
+              </div>
+            </Panel>
+          )
+        }}
+      </Match>
+      <Match when={done()}>
+        {(d) => {
+          const last = () => d().finished[0]?.course
+          const title = () => {
+            const { finished, locked } = d()
+            if (!finished.length) return 'A subscription opens every course'
+            if (!locked) return "You've finished every course"
+            return `You've finished ${finished.length === 1 ? finished[0].course.title : plural(finished.length, 'course')}`
+          }
+          return (
+            <Panel
+              colours={last() ? subject(last()!.domain).vars : animalVars('frog')}
+              art={<PixelArt art={ANIMALS[last() ? subject(last()!.domain).animal : 'frog']} class={styles.nextArt} />}
+              kicker={d().finished.length ? 'All done' : 'Start here'}
+              title={title()}
+              meta={d().locked ? 'The rest of the courses come with a subscription.' : 'New courses show up in Courses as they ship.'}
+            >
+              <div class={styles.actions}>
+                <Button size="lg" href={d().locked ? PRICING_HREF : '/catalog'}>
+                  {d().locked ? 'See pricing' : 'See all courses'}
+                </Button>
+              </div>
+            </Panel>
+          )
+        }}
+      </Match>
+    </Switch>
+  )
+}
+
+type PanelProps = {
+  /** The subject's or animal's colours, which everything inside reads. */
+  colours: JSX.CSSProperties
+  art: JSX.Element
+  kicker: string
+  title: string
+  text?: string
+  meta: string
+  /** What sits at the bottom: the progress and the buttons. */
+  children: JSX.Element
+}
+
+/** The big panel of the next step, with its picture. */
+function Panel(props: PanelProps) {
+  return (
+    <section class={styles.next} style={props.colours} aria-label="Your next lesson">
+      {props.art}
+      <div class={styles.nextText}>
+        <p class={styles.nextKicker}>{props.kicker}</p>
+        <h2 class={styles.nextTitle}>{props.title}</h2>
+        <Show when={props.text}>
+          <p class={styles.nextDescription}>{props.text}</p>
+        </Show>
+        <p class={styles.nextMeta}>{props.meta}</p>
+        <div class={styles.nextFoot}>{props.children}</div>
+      </div>
     </section>
   )
 }
 
-/** How far through a course the member is. */
-function Bar(props: { mine: MyCourse }) {
+/** The page's shape while it loads, so nothing jumps when it's in. */
+function Loading() {
   return (
-    <span class={styles.track} role="img" aria-label={`${lessonsDone(props.mine)} done`}>
-      <span class={styles.fill} style={{ width: `${props.mine.enrollment.progress}%` }} />
-    </span>
+    <div class={styles.top}>
+      <p class="visually-hidden" role="status">
+        Loading your courses…
+      </p>
+      <div class={`${styles.next} ${styles.blank}`} />
+      <div class={styles.stats} aria-hidden="true">
+        <div class={`${styles.stat} ${styles.blank}`} />
+        <div class={`${styles.stat} ${styles.blank}`} />
+      </div>
+    </div>
   )
 }
 
-function Streak(props: { days: number }) {
+/** The member's streak; `over` when they have no lesson left to keep it going with. */
+function Streak(props: { days: number; over: boolean }) {
+  const text = () => {
+    if (props.over) return "You've finished every lesson open to you."
+    return props.days ? `Finish a lesson today to make it\u00a0${props.days + 1}.` : 'Finish a lesson today to start one.'
+  }
+
   return (
     <section class={styles.stat}>
       <h2 class={styles.statTitle}>{props.days ? `${plural(props.days, 'day')} in a row` : 'No streak yet'}</h2>
       <div class={styles.week} aria-hidden="true">
         <For each={streakWeek(props.days, new Date())}>
-          {(d) => <span classList={{ [styles.on]: d.done, [styles.today]: d.today }}>{d.letter}</span>}
+          {(d) => (
+            <span class={styles.day} classList={{ [styles.dayDone]: d.done, [styles.today]: d.today }}>
+              {d.letter}
+            </span>
+          )}
         </For>
       </div>
-      <p class={styles.statText}>
-        {props.days ? `Finish a lesson today to make it\u00a0${props.days + 1}.` : 'Finish a lesson today to start one.'}
-      </p>
+      <p class={styles.statText}>{text()}</p>
     </section>
   )
 }
@@ -245,6 +309,11 @@ function Calibration(props: { score: number }) {
   return (
     <section class={styles.stat}>
       <h2 class={styles.statTitle}>{props.score ? `Calibration score: ${props.score}\u00a0of\u00a010` : 'No calibration score yet'}</h2>
+      <div class={styles.marks} aria-hidden="true">
+        <Index each={Array.from({ length: 10 })}>
+          {(_, i) => <span class={styles.mark} classList={{ [styles.markOn]: i < props.score }} />}
+        </Index>
+      </div>
       <p class={styles.statText}>
         {props.score
           ? `When you say you're sure, you're right ${props.score} times out of\u00a010.`
@@ -254,33 +323,41 @@ function Calibration(props: { score: number }) {
   )
 }
 
+/** Another course the member is in the middle of, by the lesson they're up to. */
 function Started(props: MyCourse) {
-  const domain = () => domainStyle(props.course.domain)
   return (
-    <li>
-      <a href={courseHref(props.course.id)} class={styles.started}>
-        <Critter kind={domain().kind} hue={domain().hue} size={40} />
+    <li class={styles.cell}>
+      <a href={courseHref(props.course.id)} class={styles.started} style={subject(props.course.domain).vars}>
+        <CoursePicture course={props.course} class={styles.startedArt} />
         <span class={styles.startedText}>
           <Show when={props.next}>
-            <span class={styles.kicker}>{props.course.title}</span>
+            <span class={styles.startedCourse}>{props.course.title}</span>
           </Show>
           <span class={styles.startedTitle}>{props.next?.title ?? props.course.title}</span>
-          <Bar mine={props} />
-          <span class={styles.statText}>{lessonsDone(props)}</span>
+          <span class={styles.startedProgress}>
+            <Progress value={props.enrollment.progress} class={styles.startedBar} />
+            <span class={styles.startedCount}>{lessonsDone(props)}</span>
+          </span>
         </span>
       </a>
     </li>
   )
 }
 
+/** A course to start. */
 function Pick(props: Course) {
   return (
-    <li>
-      <a href={courseHref(props.id)} class={styles.pick}>
+    <li class={styles.cell}>
+      <a href={courseHref(props.id)} class={styles.pick} style={subject(props.domain).vars}>
         <span class={styles.pickTitle}>{props.title}</span>
-        <span class={styles.pickText}>{props.description}</span>
-        <span class={styles.statText}>
-          {levelLabel(props.level)}, {formatLength(props.minutes)}
+        <span class={styles.pickFoot}>
+          <span class={styles.pickText}>
+            <span class={styles.pickDescription}>{props.description}</span>
+            <span class={styles.pickFacts}>
+              {levelLabel(props.level)}, {formatLength(props.minutes)}
+            </span>
+          </span>
+          <CoursePicture course={props} class={styles.pickArt} />
         </span>
       </a>
     </li>

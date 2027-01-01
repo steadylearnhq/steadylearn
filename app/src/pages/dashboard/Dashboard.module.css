@@ -1,137 +1,251 @@
-/* Layout only, on the tokens of today: the new look replaces it. */
 .page {
   max-width: var(--page-max);
   margin: 0 auto;
-  padding: 36px var(--page-pad) 72px;
+  padding: 40px var(--page-pad) 56px;
+  font-size: var(--text);
+  line-height: 1.45;
 }
 
-.title,
-.nextTitle {
+.title {
   margin: 0;
-  font-size: 32px;
-  line-height: 1.1;
-  font-weight: 800;
-  letter-spacing: -1px;
+  font-size: clamp(34px, 3.5vw, 52px);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
-.note {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin: 32px 0 0;
-  color: var(--muted);
-}
-
+/* The next lesson beside the streak and the calibration score */
 .top {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 400px;
-  gap: 16px;
-  margin-top: 24px;
+  gap: 14px;
+  margin-top: 32px;
 }
 
-.stats {
-  display: grid;
-  gap: 16px;
+.next {
+  composes: subject from '../../components/panel.module.css';
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-end;
+  gap: 24px 32px;
+  min-height: 452px;
+  padding: 40px 44px 44px;
 }
 
-.next,
-.stat,
-.started,
-.pick {
-  padding: 24px;
-  border: 1px solid var(--line);
+/* The same panel, in grey, when the page has nothing else to show. */
+.failure {
+  composes: panel from '../../components/panel.module.css';
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-end;
+  gap: 24px 32px;
+  min-height: 452px;
+  margin-top: 32px;
+  padding: 40px 44px 44px;
+  --sub-g: var(--frog-g);
+  --sub-s: var(--frog-s);
+  --sub-m: var(--frog-m);
 }
 
-.next,
-.stat,
-.pick,
-.startedText {
+.nextArt {
+  width: 272px;
+  height: 272px;
+}
+
+.nextText {
+  flex: 1;
+  align-self: stretch;
   display: flex;
   flex-direction: column;
-  gap: 8px;
   min-width: 0;
 }
 
-.kicker,
-.nextText,
-.nextMeta,
-.statTitle,
-.statText,
-.failed {
+.nextKicker {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--sub-t);
+}
+
+.nextTitle {
   margin: 0;
+  font-size: clamp(34px, 4vw, 60px);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
 }
 
-.kicker,
-.statText,
-.pickText {
-  font-size: 14px;
-  color: var(--muted);
+.nextDescription {
+  max-width: 560px;
+  margin: 14px 0 0;
+  font-size: 20px;
+  line-height: 1.4;
+  text-wrap: pretty;
 }
 
-.failed {
-  color: var(--tomato);
+.nextMeta {
+  margin: 14px 0 28px;
+  font-size: 20px;
 }
 
-.statTitle,
-.sectionTitle {
-  font-size: 18px;
-  font-weight: 800;
+.nextFoot,
+.failure .actions {
+  margin-top: auto;
+}
+
+.nextProgress {
+  max-width: 340px;
+  margin-bottom: 24px;
+}
+
+.startFailed {
+  margin: 0 0 16px;
+  font-weight: 600;
+  color: var(--bad);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 16px;
 }
 
-.track {
-  display: block;
-  max-width: 340px;
-  height: 6px;
-  overflow: hidden;
-  border-radius: 6px;
-  background: var(--line);
+.stats {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
 }
 
-.fill {
-  display: block;
-  height: 100%;
-  background: var(--tomato);
+.stat {
+  composes: panel from '../../components/panel.module.css';
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 26px 28px;
+}
+
+.statTitle {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.statText {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.4;
+  color: var(--dim);
+  text-wrap: pretty;
 }
 
 .week {
-  display: flex;
-  gap: 16px;
-  color: var(--faint);
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 360px;
+  margin: 18px 0 14px;
 }
 
-.on {
-  color: var(--tomato);
+.day {
+  text-align: center;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--dim);
+}
+
+.day::before {
+  content: '';
+  display: block;
+  aspect-ratio: 1;
+  margin-bottom: 4px;
+  border-radius: 10px;
+  background: var(--line);
+}
+
+.dayDone::before {
+  background: var(--dist-g);
 }
 
 .today {
-  color: var(--ink);
-  font-weight: 800;
+  font-weight: 700;
+  color: var(--fg);
 }
 
+.today::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 3px var(--dist-g);
+}
+
+.marks {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 360px;
+  margin: 18px 0 16px;
+}
+
+.mark {
+  aspect-ratio: 1;
+  border-radius: 7px;
+  background: var(--line);
+}
+
+.markOn {
+  background: var(--comp-g);
+}
+
+/* While loading: the panels, empty and breathing. */
+.blank {
+  background: var(--sun);
+  animation: breathe 1.6s ease-in-out infinite alternate;
+}
+
+.stat.blank {
+  min-height: 219px;
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.55;
+  }
+}
+
+/* Also started, and what to start next */
 .sectionTitle {
-  margin: 40px 0 0;
+  margin: 48px 0 0;
+  font-size: clamp(28px, 2.5vw, 36px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  text-wrap: balance;
 }
 
 .sectionHead {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 14px 24px;
+  margin-top: 48px;
+}
+
+.sectionHead .sectionTitle {
+  margin: 0;
 }
 
 .also,
 .picks {
   display: grid;
-  gap: 16px;
-  margin: 16px 0 0;
+  gap: 14px;
+  margin: 20px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -144,44 +258,220 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.started,
-.pick {
-  height: 100%;
-  box-sizing: border-box;
-  color: var(--ink);
-  text-decoration: none;
+.cell {
+  display: grid;
+  min-width: 0;
 }
 
 .started {
+  composes: pressable from '../../components/panel.module.css';
   display: flex;
-  gap: 16px;
+  align-items: center;
+  gap: 24px;
+  min-width: 0;
+  padding: 24px 28px;
+  border-radius: 26px;
+  background: var(--sun);
+}
+
+.startedArt {
+  width: 80px;
+  height: 80px;
+  transition: transform 0.2s steps(2);
+}
+
+.started:hover .startedArt {
+  transform: translateY(-4px);
 }
 
 .startedText {
   flex: 1;
+  min-width: 0;
 }
 
-.startedTitle,
-.pickTitle {
-  font-size: 20px;
-  font-weight: 800;
+.startedCourse {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 17px;
+  color: var(--sub-t);
 }
 
-.started:hover,
+.startedTitle {
+  display: block;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.startedProgress {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.startedBar {
+  flex: 0 1 180px;
+}
+
+.startedCount {
+  font-size: 16px;
+  white-space: nowrap;
+  color: var(--dim);
+}
+
+/* Unlike the other tiles, a course to start only lifts its picture under the pointer. */
+.pick,
 .pick:hover {
-  border-color: var(--line3);
+  color: var(--fg);
 }
 
-.started:focus-visible,
-.pick:focus-visible {
-  outline: 2px solid var(--accentText);
-  outline-offset: 2px;
+.pick {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  min-width: 0;
+  min-height: 260px;
+  padding: 28px 30px;
+  border-radius: 26px;
+  background: var(--sub-bg);
+  text-decoration: none;
 }
 
-@media (max-width: 860px) {
+.pickTitle {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.pickFoot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.pickText {
+  flex: 1;
+  max-width: 260px;
+  min-width: 0;
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.pickDescription {
+  display: block;
+  text-wrap: pretty;
+}
+
+.pickFacts {
+  display: block;
+  margin-top: 6px;
+  color: var(--sub-t);
+}
+
+.pickArt {
+  width: 96px;
+  height: 96px;
+  transition: transform 0.2s steps(3);
+}
+
+.pick:hover .pickArt {
+  transform: translateY(-8px);
+}
+
+@media (max-width: 1239px) {
+  .top {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+
+  .nextArt {
+    width: 176px;
+    height: 176px;
+  }
+
+  .picks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Two columns have room for two. */
+@media (min-width: 900px) and (max-width: 1239px) {
+  .picks > :nth-child(3) {
+    display: none;
+  }
+}
+
+@media (max-width: 899px) {
+  .page {
+    padding-top: 20px;
+  }
+
   .top,
   .also,
   .picks {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .top,
+  .failure {
+    margin-top: 22px;
+  }
+
+  .next,
+  .failure {
+    flex-direction: column;
+    align-items: flex-start;
+    min-height: 0;
+    padding: 24px 22px 26px;
+  }
+
+  .next.blank {
+    min-height: 400px;
+  }
+
+  .nextArt {
+    width: 112px;
+    height: 112px;
+  }
+
+  .started {
+    padding: 20px;
+  }
+
+  .startedArt {
+    width: 56px;
+    height: 56px;
+  }
+
+  .startedTitle,
+  .pickTitle {
+    font-size: 24px;
+  }
+
+  .pick {
+    min-height: 0;
+    padding: 22px;
+  }
+
+  .pickArt {
+    width: 80px;
+    height: 80px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blank {
+    animation: none;
+  }
+
+  .startedArt,
+  .pickArt {
+    transition: none;
   }
 }
