@@ -9,7 +9,7 @@ import Progress from '../../components/Progress'
 import { formatLength, levelLabel, plural, type Course } from '../../data/catalog'
 import { ApiError } from '../../lib/api'
 import { user } from '../../lib/auth'
-import { billing, loadBilling, subscribed } from '../../lib/billing'
+import { billing, CHECKOUT_HREF, loadBilling, subscribed } from '../../lib/billing'
 import { fetchCourse } from '../../lib/catalog'
 import { enroll } from '../../lib/enrollments'
 import { lessonHref } from '../../lib/lessons'
@@ -17,7 +17,7 @@ import type { MyCourse } from '../../lib/myCourses'
 import { track } from '../../lib/statsig'
 import { animalVars, subject } from '../../lib/subject'
 import { usePageTitle } from '../../lib/title'
-import { homeOf, loadHome, streakWeek, type NextStep } from './home'
+import { homeOf, loadHome, streakWeek, type Home, type NextStep } from './home'
 import styles from './Dashboard.module.css'
 
 const courseHref = (id: string) => `/courses/${encodeURIComponent(id)}`
@@ -26,6 +26,13 @@ const PRICING_HREF = '/subscription'
 
 const lessonsDone = (m: MyCourse) => `${m.enrollment.lessonsDone} of ${plural(m.course.lessonCount, 'lesson')}`
 
+const NEXT_TITLE_ID = 'next-title'
+
+/** Moves focus to the next step's title if the control that had it has just left the page, so keyboard users keep their place. */
+const recoverFocus = () => {
+  if (document.activeElement === document.body) document.getElementById(NEXT_TITLE_ID)?.focus()
+}
+
 /** The signed-in home: the lesson the member is up to, their streak and calibration, and what else to take. */
 export default function Dashboard() {
   usePageTitle('Home')
@@ -33,6 +40,13 @@ export default function Dashboard() {
   const [data, { refetch }] = createResource(() => user()?.id, loadHome)
   // Reading an errored resource throws, so the page reads this instead.
   const home = createMemo(() => (data.state === 'ready' ? homeOf(data(), billing() && subscribed()) : undefined))
+
+  // The error stays up while it's tried again, so the button keeps its place and its focus.
+  const retry = async () => {
+    if (data.loading) return
+    await refetch()
+    if (home()) recoverFocus()
+  }
 
   // Blank until it's known which one fits, so "Welcome" doesn't turn into "Welcome back".
   const greeting = () => {
@@ -44,7 +58,7 @@ export default function Dashboard() {
   }
 
   return (
-    <main class={styles.page} aria-busy={!home() && !data.error}>
+    <main class={styles.page} aria-busy={data.loading}>
       <h1 class={styles.title}>{greeting()}</h1>
       <Switch fallback={<Loading />}>
         <Match when={data.error}>
@@ -54,8 +68,8 @@ export default function Dashboard() {
               <h2 class={styles.nextTitle}>Your courses didn't load</h2>
               <p class={styles.nextMeta}>Check your connection and try again.</p>
               <div class={styles.actions}>
-                <Button size="lg" onClick={() => void refetch()}>
-                  Try again
+                <Button size="lg" classList={{ [styles.waiting]: data.loading }} aria-disabled={data.loading} onClick={() => void retry()}>
+                  {data.loading ? 'Trying again…' : 'Try again'}
                 </Button>
               </div>
             </div>
@@ -67,7 +81,7 @@ export default function Dashboard() {
               <div class={styles.top}>
                 <Next step={h().next} />
                 <div class={styles.stats}>
-                  <Streak days={h().streak} over={h().next.kind === 'done' && !h().fresh} />
+                  <Streak days={h().streak} open={h().open} />
                   <Calibration score={h().calibration} />
                 </div>
               </div>
@@ -75,7 +89,7 @@ export default function Dashboard() {
               <Show when={h().also.length}>
                 <h2 class={styles.sectionTitle}>Also started</h2>
                 <ul class={styles.also}>
-                  <For each={h().also}>{(m) => <Started {...m} />}</For>
+                  <For each={h().also}>{(s) => <Started {...s} />}</For>
                 </ul>
               </Show>
 
@@ -116,15 +130,19 @@ function Next(props: { step: NextStep }) {
   // out, the course's page has it. A 402 means billing changed since it loaded,
   // so it is asked for again, and the page offers the subscription instead.
   const start = async (course: Course) => {
+    if (starting()) return
     setStarting(true)
     setStartFailed(false)
     try {
       await enroll(course.id)
       track('course_enroll', { course_id: course.id })
     } catch (error) {
-      if (error instanceof ApiError && error.status === 402) void loadBilling(true).catch(() => {})
       setStartFailed(true)
       setStarting(false)
+      if (error instanceof ApiError && error.status === 402) {
+        await loadBilling(true).catch(() => {})
+        if (!gone) recoverFocus()
+      }
       return
     }
     const detail = await fetchCourse(course.id).catch(() => undefined)
@@ -154,7 +172,7 @@ function Next(props: { step: NextStep }) {
                 <Show
                   when={!g().locked}
                   fallback={
-                    <Button size="lg" href={PRICING_HREF}>
+                    <Button size="lg" href={CHECKOUT_HREF}>
                       Subscribe to continue
                     </Button>
                   }
@@ -183,7 +201,7 @@ function Next(props: { step: NextStep }) {
                   <PixelArt art={PEEKING.frog.front} class={styles.nextArt} />
                 </Show>
               }
-              kicker={b().first ? `Start here${free() ? ", it's free" : ''}` : 'Your next course'}
+              kicker={`${b().first ? 'Start here' : 'Your next course'}${free() ? ", it's free" : ''}`}
               title={c().title}
               text={c().description}
               meta={`${plural(c().lessonCount, 'lesson')}, ${formatLength(c().minutes)}`}
@@ -194,7 +212,8 @@ function Next(props: { step: NextStep }) {
                 </p>
               </Show>
               <div class={styles.actions}>
-                <Button size="lg" disabled={starting()} onClick={() => void start(c())}>
+                {/* Not `disabled`, which would drop the keyboard's focus. */}
+                <Button size="lg" classList={{ [styles.waiting]: starting() }} aria-disabled={starting()} onClick={() => void start(c())}>
                   Start
                 </Button>
                 <Button size="lg" variant="card" href={courseHref(c().id)}>
@@ -210,7 +229,7 @@ function Next(props: { step: NextStep }) {
           const last = () => d().finished[0]?.course
           const title = () => {
             const { finished, locked } = d()
-            if (!finished.length) return 'A subscription opens every course'
+            if (!finished.length) return locked ? 'A subscription opens every course' : 'No courses yet'
             if (!locked) return "You've finished every course"
             return `You've finished ${finished.length === 1 ? finished[0].course.title : plural(finished.length, 'course')}`
           }
@@ -218,7 +237,7 @@ function Next(props: { step: NextStep }) {
             <Panel
               colours={last() ? subject(last()!.domain).vars : animalVars('frog')}
               art={<PixelArt art={ANIMALS[last() ? subject(last()!.domain).animal : 'frog']} class={styles.nextArt} />}
-              kicker={d().finished.length ? 'All done' : 'Start here'}
+              kicker={d().finished.length ? 'All done' : d().locked ? 'Start here' : 'Courses'}
               title={title()}
               meta={d().locked ? 'The rest of the courses come with a subscription.' : 'New courses show up in Courses as they ship.'}
             >
@@ -254,7 +273,9 @@ function Panel(props: PanelProps) {
       {props.art}
       <div class={styles.nextText}>
         <p class={styles.nextKicker}>{props.kicker}</p>
-        <h2 class={styles.nextTitle}>{props.title}</h2>
+        <h2 id={NEXT_TITLE_ID} tabindex={-1} class={styles.nextTitle}>
+          {props.title}
+        </h2>
         <Show when={props.text}>
           <p class={styles.nextDescription}>{props.text}</p>
         </Show>
@@ -281,10 +302,10 @@ function Loading() {
   )
 }
 
-/** The member's streak; `over` when they have no lesson left to keep it going with. */
-function Streak(props: { days: number; over: boolean }) {
+/** The member's streak. It asks for a lesson only when one is `open` to them. */
+function Streak(props: { days: number; open: boolean }) {
   const text = () => {
-    if (props.over) return "You've finished every lesson open to you."
+    if (!props.open) return props.days ? "You've finished every lesson open to you." : 'Your streak starts with your first lesson.'
     return props.days ? `Finish a lesson today to make it\u00a0${props.days + 1}.` : 'Finish a lesson today to start one.'
   }
 
@@ -323,23 +344,45 @@ function Calibration(props: { score: number }) {
   )
 }
 
-/** Another course the member is in the middle of, by the lesson they're up to. */
-function Started(props: MyCourse) {
-  return (
-    <li class={styles.cell}>
-      <a href={courseHref(props.course.id)} class={styles.started} style={subject(props.course.domain).vars}>
-        <CoursePicture course={props.course} class={styles.startedArt} />
-        <span class={styles.startedText}>
-          <Show when={props.next}>
-            <span class={styles.startedCourse}>{props.course.title}</span>
-          </Show>
-          <span class={styles.startedTitle}>{props.next?.title ?? props.course.title}</span>
-          <span class={styles.startedProgress}>
-            <Progress value={props.enrollment.progress} class={styles.startedBar} />
-            <span class={styles.startedCount}>{lessonsDone(props)}</span>
-          </span>
+/** Another course the member is in the middle of, by the lesson they're up to. A locked one offers the subscription too. */
+function Started(props: Home['also'][number]) {
+  const course = () => props.mine.course
+  const body = () => (
+    <>
+      <CoursePicture course={course()} class={styles.startedArt} />
+      <span class={styles.startedText}>
+        <Show when={props.mine.next}>
+          <span class={styles.startedCourse}>{course().title}</span>
+        </Show>
+        <span class={styles.startedTitle}>{props.mine.next?.title ?? course().title}</span>
+        <span class={styles.startedProgress}>
+          <Progress value={props.mine.enrollment.progress} class={styles.startedBar} />
+          <span class={styles.startedCount}>{lessonsDone(props.mine)}</span>
         </span>
-      </a>
+      </span>
+    </>
+  )
+
+  return (
+    <li class={styles.cell} style={subject(course().domain).vars}>
+      <Show
+        when={props.locked}
+        fallback={
+          <a href={courseHref(course().id)} class={`${styles.started} ${styles.startedLink}`}>
+            {body()}
+          </a>
+        }
+      >
+        <div class={`${styles.started} ${styles.startedLocked}`}>
+          <a href={courseHref(course().id)} class={styles.lockedCourse}>
+            {body()}
+          </a>
+          <Button variant="card" size="sm" href={CHECKOUT_HREF} class={styles.lockedAction}>
+            Subscribe to continue
+            <span class="visually-hidden"> {course().title}</span>
+          </Button>
+        </div>
+      </Show>
     </li>
   )
 }

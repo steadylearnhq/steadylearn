@@ -18,8 +18,10 @@ export type Home = {
   /** They have never started a course. */
   fresh: boolean
   next: NextStep
-  /** The other courses they're in the middle of. */
-  also: MyCourse[]
+  /** The other courses they're in the middle of; `locked` as in the next step. */
+  also: { mine: MyCourse; locked: boolean }[]
+  /** There is a lesson they can do now. */
+  open: boolean
   /** Up to three courses to start, from different domains where there are enough. */
   picks: Course[]
   /** Courses they haven't started that need a subscription; 0 with one, or while that isn't known. */
@@ -60,18 +62,20 @@ export function homeOf({ catalog, mine, streak }: HomeData, entitled: boolean | 
   const canTake = (c: Course) => c.isFree || entitled !== false
 
   // Most recently enrolled first, as `mine` is, but what they can go on with comes before what is locked.
-  const started = mine.filter((m) => !m.finished)
-  const going = [...started.filter((m) => canTake(m.course)), ...started.filter((m) => !canTake(m.course))]
+  const started = mine.filter((m) => !m.finished).map((m) => ({ mine: m, locked: !canTake(m.course) }))
+  const going = [...started.filter((s) => !s.locked), ...started.filter((s) => s.locked)]
   const taken = new Set(mine.map((m) => m.course.id))
   const unstarted = catalog.courses.filter((c) => !taken.has(c.id))
   const locked = unstarted.filter((c) => !canTake(c))
 
-  const open = unstarted.filter(canTake)
+  const startable = unstarted.filter(canTake)
   // The free course is the one written for starting out.
-  const begin = open.find((c) => c.isFree) ?? open[0]
+  const begin = startable.find((c) => c.isFree) ?? startable[0]
 
-  const next: NextStep = going.length
-    ? { kind: 'continue', mine: going[0], locked: !canTake(going[0].course) }
+  // A course they can go on with, then one they can begin; a locked one leads only when there is neither.
+  const lead = going.find((s) => !s.locked) ?? (begin ? undefined : going[0])
+  const next: NextStep = lead
+    ? { kind: 'continue', ...lead }
     : begin
       ? { kind: 'start', course: begin, first: !mine.length }
       : { kind: 'done', finished: mine, locked: locked.length }
@@ -79,7 +83,8 @@ export function homeOf({ catalog, mine, streak }: HomeData, entitled: boolean | 
   return {
     fresh: !mine.length,
     next,
-    also: going.slice(1),
+    also: going.filter((s) => s !== lead),
+    open: next.kind === 'start' || (next.kind === 'continue' && !next.locked),
     // Without a subscription these sit under "with a subscription", so a free course isn't among them.
     picks: pick(locked.length ? locked : unstarted.filter((c) => next.kind !== 'start' || c !== next.course)),
     locked: locked.length,
