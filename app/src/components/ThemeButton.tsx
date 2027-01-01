@@ -13,7 +13,7 @@ export default function ThemeButton(props: { labelled?: boolean; class?: string 
       class={`${props.labelled ? styles.labelled : styles.icon} ${props.class ?? ''}`}
       aria-label={label()}
       title={props.labelled ? undefined : label()}
-      onClick={toggleTheme}
+      onClick={(e) => toggleTheme(e.currentTarget)}
     >
       <PixelArt art={theme() === 'dark' ? SUN : MOON} size={props.labelled ? 18 : 24} />
       <Show when={props.labelled}>{label()}</Show>
