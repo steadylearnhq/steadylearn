@@ -99,7 +99,12 @@ const store = createRoot(() => {
       renewing = false
     }
     await refresh()
-    setUser((u) => u && { ...u, ...known })
+    setUser((u) => {
+      if (!u) return u
+      // Without a name, the email stands in for it, so it changes along with it.
+      const name = u.name === u.email && known.email ? known.email : u.name
+      return { ...u, name, ...known }
+    })
   }
 
   Hub.listen('auth', ({ payload }) => {
