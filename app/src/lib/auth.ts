@@ -40,7 +40,29 @@ cognitoUserPoolsTokenProvider.setKeyValueStorage(
   new CookieStorage({ sameSite: 'lax', secure: window.location.protocol === 'https:' }),
 )
 
-export type User = { id: string; email: string; name: string }
+export type User = {
+  id: string
+  email: string
+  name: string
+  /** An address Cognito has yet to confirm with a code. A federated user's is never asked for. */
+  emailUnconfirmed: boolean
+  /** The identity provider the member signs in through, e.g. "Google"; undefined for one with a password. */
+  provider?: string
+}
+
+/**
+ * The provider behind a federated user, whose pool username is the provider's
+ * name and their id there ("Google_1234…"). A password user who also linked
+ * Google carries `identities` too, but keeps their own username and password.
+ */
+function federatedProvider(claims: Record<string, unknown>): string | undefined {
+  const username = claims['cognito:username']
+  const identities = claims.identities
+  if (typeof username !== 'string' || !Array.isArray(identities)) return undefined
+  return identities
+    .map((i: unknown) => (i && typeof i === 'object' && 'providerName' in i ? String(i.providerName) : ''))
+    .find((name) => name && username.toLowerCase().startsWith(`${name.toLowerCase()}_`))
+}
 
 // A single app-wide session signal, read off the id token so it needs no extra
 // round trip. `ready` stays false until the first check settles, so the header
@@ -54,11 +76,30 @@ const store = createRoot(() => {
       const claims = (await fetchAuthSession()).tokens?.idToken?.payload
       const email = typeof claims?.email === 'string' ? claims.email : ''
       const name = typeof claims?.name === 'string' ? claims.name : ''
-      setUser(claims?.sub ? { id: claims.sub, email, name: name || email } : null)
+      const provider = claims && federatedProvider(claims)
+      const emailUnconfirmed = !provider && claims?.email_verified === false
+      setUser(claims?.sub ? { id: claims.sub, email, name: name || email, emailUnconfirmed, provider } : null)
     } catch {
       setUser(null)
     }
     setReady(true)
+  }
+
+  // After the member changes their profile, new tokens carry it. Failing to get
+  // them over a bad connection leaves the old ones good, so that isn't a sign-out;
+  // `known` is what the change is sure to have set, in case the tokens still lag.
+  let renewing = false
+  const renew = async (known: Partial<Pick<User, 'name' | 'email' | 'emailUnconfirmed'>> = {}) => {
+    renewing = true
+    try {
+      await fetchAuthSession({ forceRefresh: true })
+    } catch {
+      // The stored tokens, read next, say whether there's still a session.
+    } finally {
+      renewing = false
+    }
+    await refresh()
+    setUser((u) => u && { ...u, ...known })
   }
 
   Hub.listen('auth', ({ payload }) => {
@@ -67,8 +108,10 @@ const store = createRoot(() => {
       case 'signInWithRedirect':
         void refresh()
         break
-      case 'signedOut':
       case 'tokenRefresh_failure':
+        if (!renewing) setUser(null)
+        break
+      case 'signedOut':
         setUser(null)
         break
     }
@@ -76,11 +119,13 @@ const store = createRoot(() => {
 
   void refresh()
 
-  return { user, ready }
+  return { user, ready, renew }
 })
 
 export const user = store.user
 export const authReady = store.ready
+/** Reads the member again after they change their profile. */
+export const renewUser = store.renew
 export const signOut = () => amplifySignOut()
 
 /** The signed-in member's id and access token for the API, refreshed by Amplify when it has expired; undefined when signed out. */
