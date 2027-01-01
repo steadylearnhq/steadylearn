@@ -31,9 +31,7 @@
 }
 
 .inner {
-  max-width: var(--page-max);
   height: 83px;
-  margin: 0 auto;
   padding: 0 var(--page-pad);
   display: flex;
   align-items: center;

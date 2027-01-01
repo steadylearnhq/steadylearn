@@ -1,6 +1,4 @@
 .page {
-  max-width: var(--page-max);
-  margin: 0 auto;
   padding: 40px var(--page-pad) 56px;
   font-size: var(--text);
   line-height: 1.45;
@@ -289,6 +287,20 @@
 
 .leave {
   margin-top: 10px;
+}
+
+@media (min-width: 1680px) {
+  .cards {
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  /* The subscription, which Account.tsx puts last at this width. */
+  .cards > :last-child {
+    grid-area: 1 / 2 / span 3;
+  }
 }
 
 @media (max-width: 1239px) {

@@ -1,6 +1,4 @@
 .page {
-  max-width: var(--page-max);
-  margin: 0 auto;
   padding: 40px var(--page-pad) 48px;
   font-size: var(--text);
   line-height: 1.45;
@@ -119,6 +117,19 @@
 
 .lead {
   grid-column: span 2;
+}
+
+/* Catalog.tsx counts the columns at the same widths. */
+@media (min-width: 1680px) {
+  .cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 2240px) {
+  .cards {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 1239px) {

@@ -1,6 +1,4 @@
 .page {
-  max-width: var(--page-max);
-  margin: 0 auto;
   padding: 40px var(--page-pad) 56px;
   font-size: var(--text);
   line-height: 1.45;
@@ -267,6 +265,48 @@
 
 .picks {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* One row of courses to start: a wider window has room for more of them. */
+.picks > :nth-child(n + 4) {
+  display: none;
+}
+
+@media (min-width: 1680px) {
+  .also {
+    grid-template-columns: repeat(auto-fill, minmax(550px, 1fr));
+  }
+
+  .picks {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .picks > :nth-child(4) {
+    display: grid;
+  }
+}
+
+@media (min-width: 2240px) {
+  .top {
+    grid-template-columns: minmax(0, 1fr) 814px;
+  }
+
+  .stats {
+    flex-direction: row;
+  }
+
+  /* Their titles on one line. */
+  .stat {
+    justify-content: flex-start;
+  }
+
+  .picks {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .picks > :nth-child(5) {
+    display: grid;
+  }
 }
 
 .cell {

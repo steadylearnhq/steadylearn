@@ -3,9 +3,7 @@
 }
 
 .inner {
-  max-width: var(--page-max);
   min-height: 76px;
-  margin: 0 auto;
   padding: 0 var(--page-pad);
   display: flex;
   flex-wrap: wrap;

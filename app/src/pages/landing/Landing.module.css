@@ -1,6 +1,4 @@
 .page {
-  max-width: var(--page-max);
-  margin: 0 auto;
   padding: 0 var(--page-pad);
   font-size: var(--text);
   line-height: 1.45;

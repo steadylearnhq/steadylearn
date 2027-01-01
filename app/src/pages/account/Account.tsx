@@ -1,10 +1,11 @@
 import { useNavigate, useSearchParams } from '@solidjs/router'
-import { createSignal, onCleanup, Show } from 'solid-js'
+import { createSignal, For, onCleanup, Show } from 'solid-js'
 import Button from '../../components/Button'
 import Switch from '../../components/Switch'
 import Toast from '../../components/Toast'
 import { animal, setAnimal } from '../../lib/animal'
 import { signOut, user } from '../../lib/auth'
+import { useMedia } from '../../lib/media'
 import { theme, toggleTheme } from '../../lib/theme'
 import { usePageTitle } from '../../lib/title'
 import styles from './Account.module.css'
@@ -75,24 +76,35 @@ function Settings() {
   // /logout, which returns to VITE_COGNITO_OAUTH_REDIRECT_SIGN_OUT (/login).
   const logOut = () => void signOut().then(() => navigate('/login', { replace: true }))
 
+  const profile = <Show when={user()}>{(u) => <ProfileCard user={u()} rows={rows} />}</Show>
+  const subscription = <SubscriptionCard rows={rows} />
+  const settings = (
+    <Card title="Settings">
+      <Row value="Dark mode">
+        <Switch label="Dark mode" checked={theme() === 'dark'} onChange={(_, from) => toggleTheme(from)} />
+      </Row>
+    </Card>
+  )
+  const leave = (
+    <div class={styles.leave}>
+      <Button variant="soft" size="lg" onClick={logOut}>
+        Log out
+      </Button>
+    </div>
+  )
+  // On a wide window the subscription has a column of its own. It comes last
+  // there, so the keyboard goes down one column and then the other.
+  const wide = useMedia('(min-width: 1680px)')
+  const cards = () => (wide() ? [profile, settings, leave, subscription] : [profile, subscription, settings, leave])
+
   return (
     <main class={styles.page}>
       <h1 class={styles.title}>Account</h1>
       <div class={styles.columns}>
         <AnimalCard name={user()?.name ?? ''} animal={animal()} onPick={setAnimal} />
         <div class={styles.cards}>
-          <Show when={user()}>{(u) => <ProfileCard user={u()} rows={rows} />}</Show>
-          <SubscriptionCard rows={rows} />
-          <Card title="Settings">
-            <Row value="Dark mode">
-              <Switch label="Dark mode" checked={theme() === 'dark'} onChange={(_, from) => toggleTheme(from)} />
-            </Row>
-          </Card>
-          <div class={styles.leave}>
-            <Button variant="soft" size="lg" onClick={logOut}>
-              Log out
-            </Button>
-          </div>
+          {/* Moves the cards rather than making them again, so what is open in one stays open. */}
+          <For each={cards()}>{(card) => card}</For>
         </div>
       </div>
       <Toast message={toast()} />

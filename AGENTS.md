@@ -132,6 +132,8 @@ for Cognito auth. Paths in this section are relative to `app/`.
   by hand.
 - **The design** is the source of truth for public pages. Match its spacing
   and type sizes exactly, and keep its copy word for word.
+  The exception is its 1440px frame: pages fill the window between the
+  `--page-pad` gutters, and grids take more columns from 1680px up.
 - **Full-width rules and bands** are pseudo-elements that bleed out with
   `left: -100vw; right: -100vw`; the page itself never scrolls sideways
   because the page frame (`.shell` in `src/index.css`) clips `overflow-x`.

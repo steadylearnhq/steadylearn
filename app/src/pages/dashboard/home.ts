@@ -22,7 +22,7 @@ export type Home = {
   also: { mine: MyCourse; locked: boolean }[]
   /** There is a lesson they can do now. */
   open: boolean
-  /** Up to three courses to start, from different domains where there are enough. */
+  /** Up to five courses to start, as many as the widest window shows, from different domains where there are enough. */
   picks: Course[]
   /** Courses they haven't started that need a subscription; 0 with one, or while that isn't known. */
   locked: number
@@ -48,7 +48,7 @@ export async function loadHome(): Promise<HomeData> {
   return { catalog, mine }
 }
 
-const PICKS = 3
+const PICKS = 5
 
 /** The first courses of each domain in turn, in catalog order, then the rest if the domains run out. */
 function pick(courses: Course[]): Course[] {

@@ -50,14 +50,17 @@ export default function Catalog() {
 
   const wide = useMedia('(min-width: 900px)')
   const roomy = useMedia('(min-width: 1240px)')
+  const large = useMedia('(min-width: 1680px)')
+  const huge = useMedia('(min-width: 2240px)')
   const groups = createMemo(() => bySubject(loaded()?.domains ?? [], filters.filtered(), going))
   const alone = () => groups().length === 1
   // Started courses are all in sight, so a finished one is never behind "Show more".
   const folding = () => !alone() && filters.status() !== 'started'
-  const columns = createMemo(() => (wide() && !alone() ? intoColumns(groups(), folding()) : [groups()]))
+  const columns = createMemo(() => (wide() && !alone() ? intoColumns(groups(), folding(), huge() ? 4 : large() ? 3 : 2) : [groups()]))
   const cards = createMemo(() => mixed(groups()))
   // The first card takes two columns when that leaves no gap in the last row.
-  const lead = () => wide() && !alone() && cards().length % (roomy() ? 3 : 2) === (roomy() ? 2 : 1)
+  const across = () => (huge() ? 5 : large() ? 4 : roomy() ? 3 : 2)
+  const lead = () => wide() && !alone() && cards().length % across() === across() - 1
 
   const nothing = () =>
     filters.status() === 'started' && enrollments().size === 0

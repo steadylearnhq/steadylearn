@@ -259,6 +259,16 @@ button.chapterHead {
   font-size: 16px;
 }
 
+/* As many columns as the page around them says. */
+@media (min-width: 1800px) {
+  .list {
+    display: grid;
+    grid-template-columns: repeat(var(--chapter-columns), minmax(0, 1fr));
+    align-content: start;
+    align-items: start;
+  }
+}
+
 @media (max-width: 899px) {
   .head {
     margin: 22px 0 6px;
