@@ -11,7 +11,7 @@ import styles from './Checkout.module.css'
 /**
  * The review before payment: what the subscription costs and gives, and the
  * way on to Creem's payment page. It stands alone, without the header and
- * footer. A member who already has access is sent back to their subscription.
+ * footer. A member who already has access is sent back to their account.
  */
 export default function Checkout() {
   usePageTitle('Review your subscription')
@@ -22,6 +22,7 @@ export default function Checkout() {
   onMount(() => void loadBilling().catch(() => {}))
 
   const pay = async () => {
+    if (leaving()) return
     setFailure('')
     setLeaving(true)
     try {
@@ -30,7 +31,7 @@ export default function Checkout() {
       setLeaving(false)
       // Already subscribed, perhaps in another tab: their plan says so.
       if (error instanceof ApiError && error.status === 409) {
-        navigate('/subscription', { replace: true })
+        navigate('/account', { replace: true })
         return
       }
       setFailure('Payments are unavailable right now. Try again in a minute.')
@@ -38,62 +39,53 @@ export default function Checkout() {
   }
 
   return (
-    <main class={styles.page}>
+    <div class={styles.page}>
       <Show when={subscribed()}>
-        <Navigate href="/subscription" />
+        <Navigate href="/account" />
       </Show>
-      <div class={styles.column}>
-        <div class={styles.top}>
-          <A href="/subscription" class={styles.back}>
-            ← back
-          </A>
-          <Logo class={styles.logo} />
-        </div>
-
-        <div class={styles.summary}>
-          <span class={styles.eyebrow}>review and confirm</span>
+      <header class={styles.top}>
+        <Logo />
+      </header>
+      <main class={styles.main}>
+        <A href="/account" class={styles.back}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14.5 5.5L8 12l6.5 6.5" />
+          </svg>
+          Back to your account
+        </A>
+        <div class={styles.card}>
           <h1 class={styles.title}>Monthly subscription</h1>
-          <div class={styles.priceLine}>
-            <span class={styles.price}>{PRICE}</span>
-            <span class={styles.period}>{PERIOD}</span>
-          </div>
-        </div>
-
-        <div>
-          <h2 class={styles.listTitle}>what you get</h2>
+          <p class={styles.priceLine}>
+            <span class={styles.price}>{PRICE}</span> <span class={styles.period}>{PERIOD}</span>
+          </p>
           <ul class={styles.features}>
             <For each={SUBSCRIPTION_FEATURES}>
               {(f) => (
                 <li class={styles.feature}>
-                  <span class={styles.check} aria-hidden="true">
-                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                      <path d="M4 10.5l4 4 8-9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
+                  <svg class={styles.check} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 12.5l5.5 5.5L20 7" />
+                  </svg>
+                  <span>
+                    {f.label}
+                    <Show when={f.meta}>
+                      <span class={styles.meta}>{f.meta}</span>
+                    </Show>
                   </span>
-                  <span class={styles.featureLabel}>{f.label}</span>
-                  <span class={styles.featureMeta}>{f.meta}</span>
                 </li>
               )}
             </For>
           </ul>
-        </div>
-
-        <div class={styles.pay}>
-          <Button variant="primary" size="lg" class={styles.payButton} disabled={leaving()} onClick={() => void pay()}>
-            {leaving() ? 'Opening payment…' : 'Continue to payment →'}
+          <Button size="lg" class={styles.pay} aria-disabled={leaving()} onClick={() => void pay()}>
+            {leaving() ? 'Opening payment…' : 'Continue to payment'}
           </Button>
           <Show when={failure()}>
             <p class={styles.failure} role="alert">
               {failure()}
             </p>
           </Show>
-          <p class={styles.note}>
-            You’ll enter your card on our payment provider’s secure page.
-            <br />
-            Renews monthly until you cancel.
-          </p>
         </div>
-      </div>
-    </main>
+        <p class={styles.note}>You’ll enter your card on our payment provider’s page. It renews every month until you cancel.</p>
+      </main>
+    </div>
   )
 }

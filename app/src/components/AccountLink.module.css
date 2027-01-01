@@ -1,0 +1,18 @@
+.account,
+.account:hover {
+  flex: none;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 14px;
+  color: var(--dim);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 899px) {
+  .streak {
+    display: none;
+  }
+}
