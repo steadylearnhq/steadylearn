@@ -25,6 +25,7 @@ func main() {
 		&models.Enrollment{},
 		&models.LessonCompletion{},
 		&models.CourseFeedback{},
+		&models.SavedCourse{},
 		&models.Subscription{},
 		&models.CreemWebhookEvent{},
 	)
