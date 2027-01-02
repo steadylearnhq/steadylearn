@@ -133,6 +133,8 @@ func TestSavedCoursesAreTheMembersOwn(t *testing.T) {
 	}
 
 	require.NoError(t, services.UnsaveCourse(ctx, otherId, "course"))
+	assertSaved(t, true, otherId, other, "removing one course leaves the rest saved")
+
 	_, _, err := services.Enroll(ctx, otherId, "other")
 	require.NoError(t, err)
 	require.NoError(t, services.Unenroll(ctx, otherId, "other"))
