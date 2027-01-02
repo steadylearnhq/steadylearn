@@ -15,6 +15,8 @@ const h1 = (page, name) => page.getByRole('heading', { level: 1, name }).waitFor
 const link = (page, name) => page.getByRole('main').getByRole('link', { name, exact: typeof name === 'string' }).first()
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const saveButton = (page, inactive = false) => page.locator(`#save-${COURSE}[aria-disabled=${inactive}]`)
+/** The ids of the save buttons, in the list's order. */
+const listedIds = (page) => page.locator('main li [id^=save-]').evaluateAll((all) => all.map((b) => b.id))
 /** Keeps calls to `url` waiting until the function it answers with is called. */
 const hold = async (page, url) => {
   let release
@@ -198,31 +200,69 @@ export const CHECKS = {
       deepEqual(await options.allTextContents(), ['All', 'Saved', 'Started', 'Not started'])
       await button(page, 'Saved').click()
       await count(6) // all in sight, without the id the catalog doesn't have
-      equal(await page.locator('main li').count(), 6)
-      const row = await link(page, new RegExp(TITLE)).elementHandle()
+      const before = await listedIds(page)
+      equal(before.length, 6)
+      const others = await page.locator('main li').filter({ hasNot: saveButton(page) }).elementHandles()
       await saveButton(page).evaluate((b) => b.scrollIntoView({ block: 'start' }))
-      await saveButton(page).focus()
       const scrolled = await page.evaluate(() => scrollY)
       ok(scrolled > 0)
-      for (const on of [false, true, false]) {
-        await page.keyboard.press('Enter')
-        await page.locator(`#save-${COURSE}[aria-pressed=${on}][aria-disabled=false]`).waitFor()
-        equal(state.saved.includes(COURSE), on)
-        ok(await row.evaluate((a) => a.isConnected))
-        ok(await saveButton(page).evaluate((b) => b === document.activeElement))
-        equal(await page.evaluate(() => scrollY), scrolled)
-      }
-      await button(page, 'All').click()
-      await button(page, 'Saved').click()
+      await saveButton(page).click()
       await count(5)
-      equal(await saveButton(page).count(), 0)
+      deepEqual(await listedIds(page), before.filter((id) => id !== `save-${COURSE}`))
+      equal(await page.evaluate(() => scrollY), scrolled)
+      for (const row of others) ok(await row.evaluate((li) => li.isConnected)) // only that row goes
+      await page.waitForLoadState('networkidle')
+      ok(!state.saved.includes(COURSE))
       await page.getByRole('searchbox').fill('storage engines')
       await link(page, /Storage engines/).waitFor()
-      await page.getByRole('searchbox').fill('nothing like it')
-      await page.getByText('No course matches that.').waitFor()
+      await button(page, 'Save Storage engines for later').click()
+      await page.getByText('No course matches that.').waitFor() // others are still saved
     }
     const { page } = await open('/catalog?status=saved', { ...saving, saved: ['gone'] })
     await page.getByText("You haven't saved a course yet.").waitFor()
+  },
+  async 'save: taken off the Saved filter by keyboard, down to the last'(open) {
+    for (const view of ['', '&view=cards']) {
+      const { page, state } = await open(`/catalog?status=saved${view}`, { ...saving, saved: several })
+      await saveButton(page).waitFor()
+      const ids = await listedIds(page), focused = () => page.evaluate(() => document.activeElement.id || document.activeElement.textContent)
+      const places = () => page.locator('main li').evaluateAll((all) => Object.fromEntries(all.map((li) => [li.querySelector('[id^=save-]').id, li.getBoundingClientRect().x])))
+      const was = await places()
+      await page.locator(`#${ids[1]}`).focus()
+      await page.keyboard.down('Enter')
+      await page.keyboard.down('Enter') // held: takes off one course, not the next as well
+      await page.keyboard.up('Enter')
+      deepEqual(await listedIds(page), [ids[0], ids[2], ids[3]])
+      if (!view) for (const [id, x] of Object.entries(await places())) equal(x, was[id]) // no panel changes column
+      equal(await focused(), ids[2])
+      await page.keyboard.press('Enter')
+      equal(await focused(), ids[3])
+      await page.keyboard.press('Space')
+      equal(await focused(), ids[0]) // the last in the list, so the one before
+      equal(await page.locator('main section').count(), view ? 0 : 1) // a subject goes with its last course
+      await page.keyboard.press('Enter')
+      await page.getByText("You haven't saved a course yet.").waitFor()
+      equal(await focused(), 'Saved')
+      await page.waitForLoadState('networkidle')
+      deepEqual(state.saved, [])
+    }
+  },
+  async 'save: a course comes back to its place when taking it off fails'(open) {
+    for (const view of ['', '&view=cards']) {
+      for (const saved of [several, [COURSE]]) {
+        const { page, state } = await open(`/catalog?status=saved${view}`, { ...saving, saved, fail: [`DELETE /v1${PAGE}/saved`] })
+        const release = await hold(page, '**/saved')
+        await saveButton(page).waitFor()
+        const before = await listedIds(page)
+        await saveButton(page).click()
+        await page.locator(`#save-${COURSE}`).waitFor({ state: 'detached' }) // gone, not only inactive
+        release()
+        await page.getByText("That didn't save. Try again.").waitFor()
+        await page.locator(`#save-${COURSE}[aria-pressed=true][aria-disabled=false]`).waitFor()
+        deepEqual(await listedIds(page), before)
+        deepEqual(state.saved, saved)
+      }
+    }
   },
   async 'save: a link to the filter holds while the page loads'(open) {
     const { page, state } = await open('/catalog?status=saved', { ...saving, saved: [COURSE] })
