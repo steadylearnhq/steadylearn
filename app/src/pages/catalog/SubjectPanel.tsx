@@ -10,6 +10,8 @@ import styles from './SubjectPanel.module.css'
 
 type SubjectPanelProps = {
   group: Group
+  /** Whether a course of the group is in the list; one just taken off "Saved" isn't. */
+  isShown: (course: Course) => boolean
   enrollmentOf: (courseId: string) => Enrollment | undefined
   /** Whether a course should say that it's free. */
   showFree: (course: Course) => boolean
@@ -26,7 +28,7 @@ type SubjectPanelProps = {
 /** A subject and its courses, with its animal standing on the first. */
 export default function SubjectPanel(props: SubjectPanelProps) {
   const folding = () => props.folding && folds(props.group.courses.length)
-  const shown = () => (folding() && !props.open ? props.group.courses.slice(0, SHOWN) : props.group.courses)
+  const shown = () => (folding() && !props.open ? props.group.courses.slice(0, SHOWN) : props.group.courses).filter(props.isShown)
 
   return (
     <section class={styles.panel} style={subject(props.group.domain.id).vars}>

@@ -19,7 +19,7 @@ type Followed<T> = {
  * control that had it, found by its id or, for a link, by where it leads. Focus
  * outside the page or on nothing is left alone, and the page never scrolls.
  */
-function keepFocus(update: () => void, instead?: () => HTMLElement | null) {
+export function keepFocus(update: () => void, instead?: () => HTMLElement | null) {
   const held = document.activeElement
   const inPage = !!held?.closest('main')
   const href = held?.getAttribute('href')

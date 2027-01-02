@@ -49,8 +49,8 @@ export default function Catalog() {
   const enrollments = createMemo(() => new Map((user() && loaded()?.enrollments)?.map((e) => [e.courseId, e])))
   const enrollmentOf = (id: string) => enrollments().get(id)
   const saved = createMemo(() => savedIds(loaded()))
-  // Undefined when it can't be saved; a started course shows its progress instead. What filters
-  // or groups the courses may not follow this, or a click would rebuild the list: "Saved" reads it once, when opened.
+  // Undefined when it can't be saved; a started course shows its progress instead. What groups the
+  // courses may not follow this, or a click would rebuild the list.
   const savedOf = (id: string) => (enrollmentOf(id) ? undefined : saved()?.includes(id))
   // The free course says so to anyone without a subscription, and not before a member's plan is known.
   createEffect(() => {
@@ -73,7 +73,8 @@ export default function Catalog() {
   const roomy = useMedia('(min-width: 1240px)')
   const large = useMedia('(min-width: 1680px)')
   const huge = useMedia('(min-width: 2240px)')
-  const groups = createMemo(() => bySubject(loaded()?.domains ?? [], filters.filtered(), going))
+  const groups = createMemo(() => bySubject(loaded()?.domains ?? [], filters.laidOut(), going))
+  const isShown = (c: Course) => filters.filtered().includes(c)
   const alone = () => groups().length === 1
   // Saved and started courses are all in sight, so a finished one is never behind "Show more".
   const folding = () => !alone() && filters.status() !== 'saved' && filters.status() !== 'started'
@@ -81,7 +82,7 @@ export default function Catalog() {
   const cards = createMemo(() => mixed(groups()))
   // The first card takes two columns when that leaves no gap in the last row.
   const across = () => (huge() ? 5 : large() ? 4 : roomy() ? 3 : 2)
-  const lead = () => wide() && !alone() && cards().length % across() === across() - 1
+  const lead = () => (wide() && !alone() && cards().length % across() === across() - 1 ? cards()[0] : undefined)
 
   const nothing = () => {
     if (filters.kept()?.size === 0) return "You haven't saved a course yet."
@@ -176,14 +177,14 @@ export default function Catalog() {
               </Match>
               <Match when={filters.view() === 'cards'}>
                 <ul class={styles.cards}>
-                  <For each={cards()}>
-                    {(course, i) => (
-                      <li classList={{ [styles.lead]: lead() && i() === 0 }}>
+                  <For each={cards().filter(isShown)}>
+                    {(course) => (
+                      <li classList={{ [styles.lead]: lead() === course }}>
                         <CourseCard
                           course={course}
                           enrollment={enrollmentOf(course.id)}
                           free={showFree(course)}
-                          lead={lead() && i() === 0}
+                          lead={lead() === course}
                           saved={savedOf(course.id)}
                         />
                       </li>
@@ -196,10 +197,11 @@ export default function Catalog() {
                   <For each={columns()}>
                     {(column) => (
                       <div class={styles.column}>
-                        <For each={column}>
+                        <For each={column.filter((g) => g.courses.some(isShown))}>
                           {(group) => (
                             <SubjectPanel
                               group={group}
+                              isShown={isShown}
                               enrollmentOf={enrollmentOf}
                               showFree={showFree}
                               savedOf={savedOf}
