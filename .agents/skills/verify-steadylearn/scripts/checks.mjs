@@ -8,6 +8,7 @@ const COURSE = 'replication-consensus', PAGE = `/courses/${COURSE}`, TITLE = 'Re
 const subscriber = { member: true, subscribed: true }
 const taking = (n) => ({ ...subscriber, enrolled: { [COURSE]: n } })
 const saving = { member: true, gates: { flag_course_bookmarking: true } }
+const listed = { ...saving, saved: [COURSE], enrolled: { estimation: 2 } }
 const at = (page, path) => page.waitForURL((url) => url.pathname + url.search === path)
 const h1 = (page, name) => page.getByRole('heading', { level: 1, name }).waitFor()
 const link = (page, name) => page.getByRole('main').getByRole('link', { name, exact: typeof name === 'string' }).first()
@@ -143,6 +144,49 @@ export const CHECKS = {
     await page.waitForLoadState('networkidle')
     equal(await button(page, /^Save/).count(), 0)
   },
+  async 'save: from the list, in both views'(open) {
+    const { page, state } = await open('/catalog', { ...saving, enrolled: { estimation: 2 } })
+    const save = button(page, `Save ${TITLE} for later`).and(saveButton(page)), course = link(page, new RegExp(TITLE))
+    for (const [view, path] of [['By subject', '/catalog'], ['Cards', '/catalog?view=cards']]) {
+      await page.getByText(view, { exact: true }).click()
+      await at(page, path)
+      await save.waitFor()
+      equal(await page.locator('#save-estimation').count(), 0) // started, so its progress is there instead
+      if (view === 'Cards') equal(await page.locator('main li [id^=save-]').count(), (await page.locator('main li').count()) - 1)
+      const row = await course.elementHandle()
+      await save.click()
+      await page.locator(`#save-${COURSE}[aria-pressed=true][aria-disabled=false]`).waitFor()
+      deepEqual(state.saved, [COURSE])
+      await at(page, path)
+      ok(await row.evaluate((a) => a.isConnected)) // saving doesn't rebuild the list
+      await course.click()
+      await h1(page, TITLE)
+      await button(page, 'Saved').waitFor()
+      await link(page, 'Back').click()
+      await at(page, path)
+      await save.click()
+      await page.locator(`#save-${COURSE}[aria-pressed=false][aria-disabled=false]`).waitFor()
+      deepEqual(state.saved, [])
+    }
+  },
+  async 'save: from the list, by keyboard'(open) {
+    for (const path of ['/catalog', '/catalog?view=cards']) {
+      const { page, state } = await open(path, saving)
+      const ringed = (el) => el.evaluate((e) => e === document.activeElement && getComputedStyle(e).outlineStyle === 'solid')
+      await saveButton(page).waitFor()
+      await link(page, new RegExp(TITLE)).focus()
+      await page.keyboard.press('Tab')
+      ok(await ringed(saveButton(page)))
+      await page.keyboard.press('Shift+Tab')
+      ok(await ringed(link(page, new RegExp(TITLE))))
+      await page.keyboard.press('Tab')
+      await page.keyboard.press('Enter')
+      await page.locator(`#save-${COURSE}[aria-pressed=true][aria-disabled=false]`).waitFor()
+      deepEqual(state.saved, [COURSE])
+      ok(await ringed(saveButton(page)))
+      await at(page, path)
+    }
+  },
   async 'save: only for a member who can, with the gate on'(open) {
     const { gates } = saving
     for (const options of [{ member: true }, { gates }, { ...taking(2), gates }, { ...saving, saved: null }]) {
@@ -151,6 +195,13 @@ export const CHECKS = {
       equal(await button(page, /^Save/).count(), 0)
       ok(!state.calls.some((c) => c.endsWith('/saved')))
     }
+    for (const options of [{ member: true }, { gates }, { ...saving, saved: null }])
+      for (const path of ['/catalog', '/catalog?view=cards']) {
+        const { page } = await open(path, options)
+        await page.waitForLoadState('networkidle')
+        await link(page, new RegExp(TITLE)).waitFor()
+        equal(await page.locator('[id^=save-]').count(), 0)
+      }
   },
   async 'lesson: every stage, then finish'(open) {
     const { page, state } = await open(`${PAGE}/lessons/l3`, taking(2))
@@ -243,6 +294,9 @@ export const PAGES = {
   landing: ['/'],
   catalog: ['/catalog'],
   'catalog-cards': ['/catalog?view=cards', taking(4)],
+  'catalog-saving': ['/catalog', listed],
+  'catalog-saving-cards': ['/catalog?view=cards', listed],
+  'catalog-saving-subject': ['/catalog?domain=dist', listed],
   'catalog-error': ['/catalog', { fail: ['GET /v1/catalog'] }],
   course: [PAGE, { gates: { course_previews: true } }],
   'course-saved': [PAGE, { ...saving, saved: [COURSE], gates: { ...saving.gates, course_previews: true } }],
