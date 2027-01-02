@@ -2,6 +2,7 @@ package health
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -58,10 +59,9 @@ func Ready(c *gin.Context) {
 	response := schemas.ReadinessSchema{Status: "ok", Database: "ok"}
 
 	if err := core.PingDB(ctx); err != nil {
-		message := err.Error()
+		slog.ErrorContext(c.Request.Context(), "readiness check failed", "error", err)
 		response.Status = "unavailable"
 		response.Database = "unavailable"
-		response.Error = &message
 		c.JSON(http.StatusServiceUnavailable, response)
 		return
 	}

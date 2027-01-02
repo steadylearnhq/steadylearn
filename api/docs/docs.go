@@ -2084,9 +2084,6 @@ const docTemplate = `{
                     "type": "string",
                     "example": "ok"
                 },
-                "error": {
-                    "type": "string"
-                },
                 "status": {
                     "type": "string",
                     "example": "ok"

@@ -475,8 +475,6 @@ definitions:
       database:
         example: ok
         type: string
-      error:
-        type: string
       status:
         example: ok
         type: string
