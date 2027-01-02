@@ -1,3 +1,4 @@
+import { keepFocus } from '../lib/follow'
 import { isSaving, setSaved } from '../lib/saved'
 import Button from './Button'
 import styles from './SaveButton.module.css'
@@ -15,9 +16,20 @@ type SaveButtonProps = {
 /**
  * Saves a course for later, or takes it back. It is never `disabled`, which
  * would drop the keyboard's focus; `keepFocus` in `lib/follow.ts` finds it by its id.
+ * When the click takes the course off the page, focus goes to the next save button,
+ * else the one before, else the filter that listed it.
  */
 export default function SaveButton(props: SaveButtonProps) {
   const inactive = () => !!props.waiting || isSaving(props.courseId)
+  const save = () => {
+    const all = [...document.querySelectorAll<HTMLElement>('main [id^="save-"]')]
+    const at = all.findIndex((b) => b.id === `save-${props.courseId}`)
+    const nearest = [...all.slice(at + 1), ...all.slice(0, at).reverse()]
+    keepFocus(
+      () => void setSaved(props.courseId, !props.saved),
+      () => nearest.find((b) => b.isConnected) ?? document.querySelector<HTMLElement>('main [role="group"] [aria-pressed="true"]'),
+    )
+  }
   return (
     <Button
       variant={props.title ? 'plain' : 'card'}
@@ -28,7 +40,9 @@ export default function SaveButton(props: SaveButtonProps) {
       aria-label={props.title ? `Save ${props.title} for later` : undefined}
       aria-pressed={props.saved}
       aria-disabled={inactive()}
-      onClick={() => !inactive() && void setSaved(props.courseId, !props.saved)}
+      onClick={() => !inactive() && save()}
+      // Holding Enter would otherwise go on to take off each course that focus moves to.
+      onKeyDown={(e: KeyboardEvent) => e.repeat && e.key === 'Enter' && e.preventDefault()}
     >
       <svg class={styles.icon} width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M6 3.5h12v17l-6-4.5-6 4.5z" />

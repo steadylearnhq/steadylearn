@@ -1,5 +1,5 @@
 import { useSearchParams } from '@solidjs/router'
-import { createMemo, untrack } from 'solid-js'
+import { createMemo } from 'solid-js'
 import { LEVELS, type Catalog, type Course, type Level } from '../../data/catalog'
 
 export type Status = 'all' | 'saved' | 'started' | 'new'
@@ -44,22 +44,19 @@ export function useCatalogFilters(
   const query = () => params.q ?? ''
   const view = (): View => (params.view === 'cards' ? 'cards' : 'subjects')
 
-  // What "Saved" lists, undefined until it's known. It is settled when the filter is opened or a catalog
-  // arrives, and not on each click: a course taken off the list stays in sight, to be saved again.
+  // What "Saved" lists, clicks included; undefined until it's known. Read only under "Saved", so that
+  // a click under another filter leaves the list alone.
   const kept = createMemo(() => {
     const courses = catalog()?.courses
     if (status() !== 'saved' || !hasSaved() || !courses) return undefined
-    const ids = new Set(untrack(saved))
+    const ids = new Set(saved())
     return new Set(courses.filter((c) => ids.has(c.id)))
   })
 
-  const matchesStatus = (c: Course) => {
-    if (status() === 'all') return true
-    if (status() === 'saved') return !!kept()?.has(c)
-    return (status() === 'started') === started()!(c)
-  }
+  const matchesStatus = (c: Course) => status() === 'all' || status() === 'saved' || (status() === 'started') === started()!(c)
 
-  const filtered = createMemo(() => {
+  // By every filter but "Saved", so a new array means that something other than a click changed.
+  const matching = createMemo(() => {
     const q = query().trim().toLowerCase()
     const names = new Map(catalog()?.domains.map((d) => [d.id, d.name]))
     const text = (c: Course) => [c.title, names.get(c.domain), c.description, ...c.breakIts].join(' ').toLowerCase()
@@ -71,6 +68,15 @@ export function useCatalogFilters(
         (!q || text(c).includes(q)),
     )
   })
+  const filtered = createMemo(() => (status() === 'saved' ? matching().filter((c) => kept()?.has(c)) : matching()))
+
+  // A course taken off "Saved" keeps its place here, so the others stay where they are, and it comes
+  // back to the same place if that fails.
+  const layout = createMemo<{ from: Course[]; courses: Course[] }>((prev) => {
+    const from = matching()
+    const courses = filtered()
+    return prev?.from === from && courses.every((c) => prev.courses.includes(c)) ? prev : { from, courses }
+  })
 
   const update = (patch: CatalogParams) => setParams(patch, { replace: true, scroll: false })
 
@@ -81,6 +87,8 @@ export function useCatalogFilters(
     query,
     view,
     filtered,
+    /** The courses to lay the page out from: `filtered`, and those taken off "Saved" since. Show only the `filtered` ones. */
+    laidOut: () => layout().courses,
     /** Whether "Saved" is a choice: not before that's known, unless the URL asks for it. */
     canSave,
     /** The courses "Saved" lists before the other filters; undefined under another status, or until it's known. */
