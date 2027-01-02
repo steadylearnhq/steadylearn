@@ -14,6 +14,13 @@ skill with its `SKILL.md`. Codex and Cursor read that directory; Claude Code
 reads `.claude/skills`, a symlink to it. Add or edit a skill there, never in
 a tool-specific copy.
 
+## Tickets
+
+Work is tracked in Linear, in the team `ENG`; a ticket's key looks like
+`ENG-XX`. Create tickets there and nowhere else. The `linear-cli` skill has the
+commands, and `linear-issue-flow` says when a ticket changes status: Todo →
+In Progress → In Review → Done.
+
 ## Pull requests
 
 When opening a PR, follow the `pull-requests` skill. A PR with a ticket is
