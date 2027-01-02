@@ -1,6 +1,8 @@
 import { createResource, For, onMount, Show } from 'solid-js'
+import Back from '../../components/Back'
 import Button from '../../components/Button'
 import PeekingCard from '../../components/pixel/PeekingCard'
+import Tick from '../../components/Tick'
 import { useAccent } from '../../lib/accent'
 import { CHECKOUT_HREF, loadBilling } from '../../lib/billing'
 import { fetchCatalog, fetchCourse } from '../../lib/catalog'
@@ -9,12 +11,6 @@ import { usePageTitle } from '../../lib/title'
 import { PRICE } from '../subscription/plans'
 import page from './Lesson.module.css'
 import styles from './Locked.module.css'
-
-const Check = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M4 12.5l5.5 5.5L20 7" />
-  </svg>
-)
 
 /**
  * What a member gets in place of a lesson the API says needs a subscription:
@@ -54,9 +50,7 @@ export default function Locked(props: { courseId: string; code: string }) {
   return (
     <main class={page.page}>
       <Button variant="soft" size="sm" href={`/courses/${encodeURIComponent(props.courseId)}`} class={styles.back}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M14.5 5.5L8 12l6.5 6.5" />
-        </svg>
+        <Back />
         Back to the course
       </Button>
       {/* Held back until the course is known, so the animal doesn't change under the member. */}
@@ -84,7 +78,7 @@ export default function Locked(props: { courseId: string; code: string }) {
               <For each={benefits()}>
                 {(benefit) => (
                   <li>
-                    <Check />
+                    <Tick />
                     {benefit}
                   </li>
                 )}

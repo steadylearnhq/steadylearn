@@ -63,6 +63,13 @@ export function billing(): Billing | undefined {
 export const subscribed = () => billing()?.subscription?.entitled ?? false
 
 /**
+ * Whether the signed-in member has a subscription to manage rather than buy
+ * again: one that gives access now, or a paused one, which they resume. False
+ * until their billing state has loaded.
+ */
+export const hasSubscription = () => subscribed() || billing()?.subscription?.status === 'paused'
+
+/**
  * Whether the signed-in member may take a course: a free one always, any other
  * with a subscription that gives access. Undefined while their billing state
  * is loading, so nothing shows locked before it's known.

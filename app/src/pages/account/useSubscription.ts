@@ -1,4 +1,4 @@
-import { createEffect, createSignal, on, onCleanup, onMount } from 'solid-js'
+import { createEffect, createMemo, createSignal, on, onCleanup, onMount } from 'solid-js'
 import { ApiError } from '../../lib/api'
 import {
   billing,
@@ -66,8 +66,8 @@ export function useSubscription(rows: Rows, onChanged: (action?: BillingAction) 
   const [failure, setFailure] = createSignal('')
 
   const subscription = () => billing()?.subscription ?? null
-  /** Undefined until the plan has loaded. */
-  const view = (): PlanView | undefined => (billing() ? viewOf(subscription()) : undefined)
+  /** Undefined until the plan has loaded. A memo, so billing read again with the same plan changes nothing that follows it. */
+  const view = createMemo((): PlanView | undefined => (billing() ? viewOf(subscription()) : undefined))
 
   const load = () => {
     setFailed(false)

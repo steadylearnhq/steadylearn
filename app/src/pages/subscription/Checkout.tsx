@@ -1,10 +1,11 @@
 import { A, Navigate, useNavigate } from '@solidjs/router'
 import { createSignal, For, Match, onMount, Show, Switch } from 'solid-js'
+import Back from '../../components/Back'
 import Button from '../../components/Button'
 import Logo from '../../components/Logo'
 import Tick from '../../components/Tick'
 import { ApiError } from '../../lib/api'
-import { billing, loadBilling, startCheckout, subscribed } from '../../lib/billing'
+import { billing, hasSubscription, loadBilling, startCheckout } from '../../lib/billing'
 import { usePageTitle } from '../../lib/title'
 import { PERIOD, PRICE, SUBSCRIPTION_FEATURES } from './plans'
 import styles from './Checkout.module.css'
@@ -37,9 +38,8 @@ export default function Checkout() {
   }
   onMount(() => void load())
 
-  const elsewhere = () => subscribed() || billing()?.subscription?.status === 'paused'
   // The review waits for the member's plan, so nobody is offered a payment they shouldn't make.
-  const ready = () => !!billing() && !elsewhere()
+  const ready = () => !!billing() && !hasSubscription()
 
   // The error stays up while it's tried again, so the button keeps its focus; the review's title takes it over.
   const retry = async () => {
@@ -66,7 +66,7 @@ export default function Checkout() {
 
   return (
     <div class={styles.page}>
-      <Show when={elsewhere()}>
+      <Show when={hasSubscription()}>
         <Navigate href="/account" />
       </Show>
       <header class={styles.top}>
@@ -74,9 +74,7 @@ export default function Checkout() {
       </header>
       <main class={styles.main} aria-busy={loading()}>
         <A href="/account" class={styles.back}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M14.5 5.5L8 12l6.5 6.5" />
-          </svg>
+          <Back />
           Back to your account
         </A>
         <Switch
