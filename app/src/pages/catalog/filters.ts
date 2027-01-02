@@ -1,8 +1,8 @@
 import { useSearchParams } from '@solidjs/router'
-import { createMemo } from 'solid-js'
+import { createMemo, untrack } from 'solid-js'
 import { LEVELS, type Catalog, type Course, type Level } from '../../data/catalog'
 
-export type Status = 'all' | 'started' | 'new'
+export type Status = 'all' | 'saved' | 'started' | 'new'
 export type View = 'subjects' | 'cards'
 
 type CatalogParams = {
@@ -20,16 +20,44 @@ type CatalogParams = {
  * type.
  *
  * `started` says whether the member is enrolled in a course. Without a member
- * it is undefined, and the status is always `all`.
+ * it is undefined, and the status is always `all`. `saved` lists the courses
+ * they saved, undefined without a list, and `savedPending` says that one may
+ * still come, so a link to the saved courses holds until that's known.
  */
-export function useCatalogFilters(catalog: () => Catalog | undefined, started: () => ((c: Course) => boolean) | undefined) {
+export function useCatalogFilters(
+  catalog: () => Catalog | undefined,
+  started: () => ((c: Course) => boolean) | undefined,
+  saved: () => string[] | undefined,
+  savedPending: () => boolean,
+) {
   const [params, setParams] = useSearchParams<CatalogParams>()
 
   const domain = () => catalog()?.domains.find((d) => d.id === params.domain)
   const level = (): Level | undefined => LEVELS.find((l) => l.id === params.level)?.id
-  const status = (): Status => (started() && (params.status === 'started' || params.status === 'new') ? params.status : 'all')
+  // Memos, so that saving a course, which changes the list, goes no further than here.
+  const hasSaved = createMemo(() => !!saved())
+  const canSave = createMemo(() => hasSaved() || savedPending())
+  const status = createMemo((): Status => {
+    if (params.status === 'saved') return canSave() ? 'saved' : 'all'
+    return started() && (params.status === 'started' || params.status === 'new') ? params.status : 'all'
+  })
   const query = () => params.q ?? ''
   const view = (): View => (params.view === 'cards' ? 'cards' : 'subjects')
+
+  // What "Saved" lists, undefined until it's known. It is settled when the filter is opened or a catalog
+  // arrives, and not on each click: a course taken off the list stays in sight, to be saved again.
+  const kept = createMemo(() => {
+    const courses = catalog()?.courses
+    if (status() !== 'saved' || !hasSaved() || !courses) return undefined
+    const ids = new Set(untrack(saved))
+    return new Set(courses.filter((c) => ids.has(c.id)))
+  })
+
+  const matchesStatus = (c: Course) => {
+    if (status() === 'all') return true
+    if (status() === 'saved') return !!kept()?.has(c)
+    return (status() === 'started') === started()!(c)
+  }
 
   const filtered = createMemo(() => {
     const q = query().trim().toLowerCase()
@@ -39,7 +67,7 @@ export function useCatalogFilters(catalog: () => Catalog | undefined, started: (
       (c) =>
         (!domain() || c.domain === domain()!.id) &&
         (!level() || c.level === level()) &&
-        (status() === 'all' || (status() === 'started') === started()!(c)) &&
+        matchesStatus(c) &&
         (!q || text(c).includes(q)),
     )
   })
@@ -53,6 +81,10 @@ export function useCatalogFilters(catalog: () => Catalog | undefined, started: (
     query,
     view,
     filtered,
+    /** Whether "Saved" is a choice, which it is until it's known that there is no list. */
+    canSave,
+    /** The courses "Saved" lists before the other filters; undefined under another status, or until it's known. */
+    kept,
     clearDomain: () => update({ domain: undefined }),
     setLevel: (level: Level | undefined) => update({ level }),
     setStatus: (s: Status) => update({ status: s === 'all' ? undefined : s }),

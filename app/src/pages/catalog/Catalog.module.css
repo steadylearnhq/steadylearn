@@ -132,6 +132,14 @@
   }
 }
 
+/* With "Saved" among the choices, the search gives way sooner, for the same reason as below. */
+@media (min-width: 1240px) and (max-width: 1499px) {
+  .withSaved .search {
+    flex: 1 1 120px;
+    max-width: 300px;
+  }
+}
+
 @media (max-width: 1239px) {
   /* Gives way first, so the view switch stays on the line beside a picked subject. */
   .search {
