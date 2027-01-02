@@ -580,7 +580,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Every published course with the domains they belong to, in display order. The token is optional: a signed-in caller also gets their enrollments in it, most recently enrolled first, each with its progress. The catalog is served from a cache for up to ten minutes; the enrollments never are.",
+                "description": "Every published course with the domains they belong to, in display order. The token is optional: a signed-in caller also gets their enrollments in it, most recently enrolled first, each with its progress, and the ids of the courses they saved for later, most recently saved first and without any they have started. The catalog is served from a cache for up to ten minutes; the enrollments and saved courses never are.",
                 "produces": [
                     "application/json"
                 ],
@@ -1172,6 +1172,131 @@
                 }
             }
         },
+        "/v1/courses/{id}/saved": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Save a course in the catalog for later, whether or not it is free: saving needs no subscription. Idempotent. Enrolling in the course takes it off the list; a 409 means the caller is already enrolled in it.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "saved"
+                ],
+                "summary": "Save a course for later",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "replication-consensus",
+                        "description": "Course slug",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Take a course in the catalog off the caller's saved ones. Idempotent.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "saved"
+                ],
+                "summary": "Remove a saved course",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "replication-consensus",
+                        "description": "Course slug",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/users": {
             "post": {
                 "security": [
@@ -1399,6 +1524,16 @@
                     "items": {
                         "$ref": "#/definitions/schemas.EnrollmentSchema"
                     }
+                },
+                "saved": {
+                    "description": "Saved are the slugs of the courses the caller saved for later, most\nrecently saved first, without any they have started. It is sent to every\nsigned-in caller, empty when they have none, and is never cached with the\nrest.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "storage-engines"
+                    ]
                 }
             }
         },

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -68,4 +69,27 @@ func removeSaved(db *gorm.DB, userId uuid.UUID, courseId uuid.UUID) error {
 		return fmt.Errorf("failed to remove saved course: %w", err)
 	}
 	return nil
+}
+
+// getSavedCourses is the slugs of the courses in the catalog the member saved
+// for later, most recently saved first. A save that raced with enrolling can
+// leave a live row on a started course, so those are left out. With none it is
+// an empty list, not nil, which would drop the field from the response.
+func getSavedCourses(ctx context.Context, userId uuid.UUID) ([]string, error) {
+	slugs := []string{}
+	err := core.DB.WithContext(ctx).Raw(`
+SELECT c.slug
+FROM saved_courses s
+JOIN courses c ON c.id = s.course_id AND c.deleted_at IS NULL AND c.published_at <= @now
+JOIN domains d ON d.id = c.domain_id AND d.deleted_at IS NULL
+WHERE s.user_id = @user AND s.deleted_at IS NULL AND NOT EXISTS (
+	SELECT 1 FROM enrollments e
+	WHERE e.user_id = s.user_id AND e.course_id = s.course_id AND e.deleted_at IS NULL
+)
+ORDER BY s.created_at DESC, c.slug`,
+		map[string]any{"user": userId, "now": time.Now()}).Scan(&slugs).Error
+	if err != nil {
+		return nil, fmt.Errorf("failed to list saved courses: %w", err)
+	}
+	return slugs, nil
 }

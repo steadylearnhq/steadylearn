@@ -52,8 +52,8 @@ func GetCatalog(ctx context.Context) (schemas.CatalogSchema, error) {
 }
 
 // GetMemberCatalog is the catalog as GetCatalog gives it, with the member's
-// enrollments in it. The catalog comes through the cache; the enrollments,
-// which change with every lesson completed, never do.
+// enrollments in it and the courses they saved for later. The catalog comes
+// through the cache; what is the member's own never does.
 func GetMemberCatalog(ctx context.Context, userId uuid.UUID) (schemas.CatalogSchema, error) {
 	catalog, err := GetCatalog(ctx)
 	if err != nil {
@@ -63,7 +63,12 @@ func GetMemberCatalog(ctx context.Context, userId uuid.UUID) (schemas.CatalogSch
 	if err != nil {
 		return schemas.CatalogSchema{}, err
 	}
+	saved, err := getSavedCourses(ctx, userId)
+	if err != nil {
+		return schemas.CatalogSchema{}, err
+	}
 	catalog.Enrollments = enrollments
+	catalog.Saved = saved
 	return catalog, nil
 }
 

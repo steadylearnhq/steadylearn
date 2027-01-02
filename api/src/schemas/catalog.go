@@ -44,6 +44,11 @@ type CatalogSchema struct {
 	// sent only to a signed-in caller who has some, and are never cached with
 	// the rest.
 	Enrollments []EnrollmentSchema `json:"enrollments,omitempty"`
+	// Saved are the slugs of the courses the caller saved for later, most
+	// recently saved first, without any they have started. It is sent to every
+	// signed-in caller, empty when they have none, and is never cached with the
+	// rest.
+	Saved []string `json:"saved,omitzero" example:"storage-engines"`
 }
 
 type LessonSchema struct {
