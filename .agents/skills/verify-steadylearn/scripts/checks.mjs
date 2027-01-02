@@ -217,7 +217,7 @@ export const CHECKS = {
       await saveButton(page).evaluate((b) => b.scrollIntoView({ block: 'start' }))
       const scrolled = await page.evaluate(() => scrollY)
       ok(scrolled > 0)
-      await saveButton(page).click()
+      await saveButton(page).dblclick() // the next course's button is under the pointer by the second click
       await count(5)
       deepEqual(await listedIds(page), before.filter((id) => id !== `save-${COURSE}`))
       equal(await page.evaluate(() => scrollY), scrolled)
