@@ -32,6 +32,10 @@ func RegisterV1Routes(router *gin.Engine) {
 		v1.DELETE("/courses/:id/lessons/:code/completion", middleware.RequireAuth(), controllers.UncompleteLesson)
 		v1.PUT("/courses/:id/feedback", middleware.RequireAuth(), controllers.SetFeedback)
 
+		// So are the courses they saved for later.
+		v1.PUT("/courses/:id/saved", middleware.RequireAuth(), controllers.SaveCourse)
+		v1.DELETE("/courses/:id/saved", middleware.RequireAuth(), controllers.UnsaveCourse)
+
 		// Billing is the caller's own subscription, through Creem.
 		billingRoutes := v1.Group("/billing")
 		{

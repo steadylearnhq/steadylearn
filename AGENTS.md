@@ -279,11 +279,12 @@ from the diff.
 AWS Cognito JWT via `Authorization: Bearer <token>`. The middleware validates the
 token against the pool's JWKS and stores the `sub` claim under the Gin context key
 `user_id`. The user's id **is** the Cognito sub; `POST /v1/users` creates the local
-row, and so does enrolling in a course (`PUT /v1/courses/:id/enrollment`), since
-the app does not call setup. `GET /v1/catalog` and `GET /v1/courses/:id` are public;
+row, and so do enrolling in a course (`PUT /v1/courses/:id/enrollment`) and
+saving one for later (`PUT /v1/courses/:id/saved`), since the app does not call
+setup. `GET /v1/catalog` and `GET /v1/courses/:id` are public;
 both take an optional token (`OptionalAuth`). A signed-in caller also gets
-their enrollments with the catalog, and every lesson of a course's syllabus
-with, when enrolled, their enrollment in it.
+their enrollments and saved courses with the catalog, and every lesson of a
+course's syllabus with, when enrolled, their enrollment in it.
 
 Billing goes through Creem, the Merchant of Record. `/v1/billing/*` is
 the caller's own subscription; `POST /v1/webhooks/creem` takes no token, since

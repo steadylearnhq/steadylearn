@@ -12,6 +12,7 @@ import (
 	"steadylearn-api/src/core"
 	"steadylearn-api/src/models"
 	"steadylearn-api/src/services"
+	"steadylearn-api/tests/testutil"
 )
 
 // savedRows counts the learner's saved rows for the course: the live ones, and
@@ -143,4 +144,70 @@ func TestSavedCoursesAreTheMembersOwn(t *testing.T) {
 	assertSaved(t, false, otherId, other, "the other member started it")
 	assertSaved(t, true, userId, course, "the member's own save stays")
 	assertSaved(t, true, userId, other, "the member's own save stays")
+}
+
+// savedIn is the saved courses the member's catalog lists.
+func savedIn(t *testing.T, userId uuid.UUID) []string {
+	t.Helper()
+	catalog, err := services.GetMemberCatalog(context.Background(), userId)
+	require.NoError(t, err)
+	return catalog.Saved
+}
+
+func TestMemberCatalogListsSavedCourses(t *testing.T) {
+	useEmptyCatalog(t)
+	testutil.UseCache(t)
+	ctx := context.Background()
+	dist := addDomain(t, "dist", 1)
+	retired := addDomain(t, "retired", 2)
+	withdrawn := addSyllabusCourse(t, dist, "withdrawn")
+	for _, slug := range []string{"a-oldest", "b-newest", "c-middle", "removed"} {
+		addSyllabusCourse(t, dist, slug)
+	}
+	addSyllabusCourse(t, retired, "in-retired-domain")
+	userId := uuid.New()
+	assert.Equal(t, []string{}, savedIn(t, userId), "an empty list, not null")
+
+	// Neither the order they are saved in nor their slugs give the right order.
+	for slug, daysAgo := range map[string]int{
+		"a-oldest": 3, "b-newest": 1, "c-middle": 2, "removed": 0, "withdrawn": 0, "in-retired-domain": 0,
+	} {
+		require.NoError(t, services.SaveCourse(ctx, userId, slug))
+		require.NoError(t, core.DB.Exec(`UPDATE saved_courses SET created_at = now() - make_interval(days => ?)
+			WHERE course_id = (SELECT id FROM courses WHERE slug = ?)`, daysAgo, slug).Error)
+	}
+	require.NoError(t, services.UnsaveCourse(ctx, userId, "removed"))
+	require.NoError(t, core.DB.Model(&withdrawn).Update("published_at", nil).Error)
+	require.NoError(t, core.DB.Model(&retired).Update("deleted_at", time.Now()).Error)
+
+	assert.Equal(t, []string{"b-newest", "c-middle", "a-oldest"}, savedIn(t, userId),
+		"most recently saved first, without what is not in the catalog")
+	assert.Equal(t, []string{}, savedIn(t, uuid.New()), "another member doesn't see them")
+}
+
+func TestMemberCatalogHidesASavedRowOnAStartedCourse(t *testing.T) {
+	useEmptyCatalog(t)
+	testutil.UseCache(t)
+	ctx := context.Background()
+	dist := addDomain(t, "dist", 1)
+	started := addSyllabusCourse(t, dist, "started")
+	addSyllabusCourse(t, dist, "later")
+	userId, otherId := uuid.New(), uuid.New()
+
+	_, _, err := services.Enroll(ctx, userId, "started")
+	require.NoError(t, err)
+	require.NoError(t, services.SaveCourse(ctx, userId, "later"))
+	require.NoError(t, services.SaveCourse(ctx, otherId, "started"))
+	// What a save that raced with enrolling leaves behind.
+	require.NoError(t, core.DB.Omit("User", "Course").
+		Create(&models.SavedCourse{BaseModel: base(), UserId: userId, CourseId: started.Id}).Error)
+	assertSaved(t, true, userId, started, "the row is live")
+
+	assert.Equal(t, []string{"later"}, savedIn(t, userId), "a started course is not for later")
+	assert.Equal(t, []string{"started"}, savedIn(t, otherId), "only the member's own enrollment hides it")
+
+	// An enrollment that ended no longer hides a course saved after it.
+	require.NoError(t, services.Unenroll(ctx, userId, "started"))
+	require.NoError(t, services.SaveCourse(ctx, userId, "started"))
+	assert.ElementsMatch(t, []string{"later", "started"}, savedIn(t, userId))
 }

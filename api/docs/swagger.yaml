@@ -43,6 +43,17 @@ definitions:
         items:
           $ref: '#/definitions/schemas.EnrollmentSchema'
         type: array
+      saved:
+        description: |-
+          Saved are the slugs of the courses the caller saved for later, most
+          recently saved first, without any they have started. It is sent to every
+          signed-in caller, empty when they have none, and is never cached with the
+          rest.
+        example:
+        - storage-engines
+        items:
+          type: string
+        type: array
     type: object
   schemas.CheckoutSchema:
     properties:
@@ -1000,8 +1011,10 @@ paths:
     get:
       description: 'Every published course with the domains they belong to, in display
         order. The token is optional: a signed-in caller also gets their enrollments
-        in it, most recently enrolled first, each with its progress. The catalog is
-        served from a cache for up to ten minutes; the enrollments never are.'
+        in it, most recently enrolled first, each with its progress, and the ids of
+        the courses they saved for later, most recently saved first and without any
+        they have started. The catalog is served from a cache for up to ten minutes;
+        the enrollments and saved courses never are.'
       produces:
       - application/json
       responses:
@@ -1414,6 +1427,89 @@ paths:
       summary: Complete a lesson
       tags:
       - enrollments
+  /v1/courses/{id}/saved:
+    delete:
+      description: Take a course in the catalog off the caller's saved ones. Idempotent.
+      parameters:
+      - description: Course slug
+        example: replication-consensus
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Remove a saved course
+      tags:
+      - saved
+    put:
+      description: 'Save a course in the catalog for later, whether or not it is free:
+        saving needs no subscription. Idempotent. Enrolling in the course takes it
+        off the list; a 409 means the caller is already enrolled in it.'
+      parameters:
+      - description: Course slug
+        example: replication-consensus
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Save a course for later
+      tags:
+      - saved
   /v1/users:
     post:
       consumes:
