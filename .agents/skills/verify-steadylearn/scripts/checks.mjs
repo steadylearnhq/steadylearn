@@ -17,6 +17,17 @@ const button = (page, name) => page.getByRole('button', { name, exact: true })
 const saveButton = (page, inactive = false) => page.locator(`#save-${COURSE}[aria-disabled=${inactive}]`)
 /** The ids of the save buttons, in the list's order. */
 const listedIds = (page) => page.locator('main li [id^=save-]').evaluateAll((all) => all.map((b) => b.id))
+/** The columns of subjects with something in them, in the page's order: where each starts, and the ids of its save buttons. */
+const columnsOf = (page) =>
+  page.locator('main section').evaluateAll((all) =>
+    [...new Set(all.map((s) => s.parentElement))].map((c) => ({ x: c.getBoundingClientRect().x, ids: [...c.querySelectorAll('[id^=save-]')].map((b) => b.id) })),
+  )
+/** What `columnsOf` should answer without some of the courses: all stay in their columns, and an emptied one gives its place to the next. */
+const without = (columns, gone) =>
+  columns
+    .map((c) => c.ids.filter((id) => !gone.includes(id)))
+    .filter((ids) => ids.length)
+    .map((ids, n) => ({ x: columns[n].x, ids }))
 /** Keeps calls to `url` waiting until the function it answers with is called. */
 const hold = async (page, url) => {
   let release
@@ -222,20 +233,21 @@ export const CHECKS = {
     await page.getByText("You haven't saved a course yet.").waitFor()
   },
   async 'save: taken off the Saved filter by keyboard, down to the last'(open) {
-    for (const view of ['', '&view=cards']) {
-      const { page, state } = await open(`/catalog?status=saved${view}`, { ...saving, saved: several })
+    for (const [view, width] of [['', 1440], ['', 1680], ['&view=cards', 1440]]) {
+      const { page, state } = await open(`/catalog?status=saved${view}`, { ...saving, saved: several, width })
       await saveButton(page).waitFor()
       const ids = await listedIds(page), focused = () => page.evaluate(() => document.activeElement.id || document.activeElement.textContent)
-      const places = () => page.locator('main li').evaluateAll((all) => Object.fromEntries(all.map((li) => [li.querySelector('[id^=save-]').id, li.getBoundingClientRect().x])))
-      const was = await places()
+      const columns = await columnsOf(page)
+      if (!view) equal(columns.length, width === 1680 ? 3 : 2) // the wider one's middle column empties first
       await page.locator(`#${ids[1]}`).focus()
       await page.keyboard.down('Enter')
       await page.keyboard.down('Enter') // held: takes off one course, not the next as well
       await page.keyboard.up('Enter')
       deepEqual(await listedIds(page), [ids[0], ids[2], ids[3]])
-      if (!view) for (const [id, x] of Object.entries(await places())) equal(x, was[id]) // no panel changes column
+      deepEqual(await columnsOf(page), without(columns, [ids[1]]))
       equal(await focused(), ids[2])
       await page.keyboard.press('Enter')
+      deepEqual(await columnsOf(page), without(columns, [ids[1], ids[2]]))
       equal(await focused(), ids[3])
       await page.keyboard.press('Space')
       equal(await focused(), ids[0]) // the last in the list, so the one before
@@ -250,16 +262,19 @@ export const CHECKS = {
   async 'save: a course comes back to its place when taking it off fails'(open) {
     for (const view of ['', '&view=cards']) {
       for (const saved of [several, [COURSE]]) {
-        const { page, state } = await open(`/catalog?status=saved${view}`, { ...saving, saved, fail: [`DELETE /v1${PAGE}/saved`] })
+        // At this width the course has the first column to itself, which empties and comes back with it.
+        const { page, state } = await open(`/catalog?status=saved${view}`, { ...saving, saved, fail: [`DELETE /v1${PAGE}/saved`], width: 1680 })
         const release = await hold(page, '**/saved')
         await saveButton(page).waitFor()
-        const before = await listedIds(page)
+        const before = await listedIds(page), columns = await columnsOf(page)
         await saveButton(page).click()
         await page.locator(`#save-${COURSE}`).waitFor({ state: 'detached' }) // gone, not only inactive
+        deepEqual(await columnsOf(page), without(columns, [`save-${COURSE}`]))
         release()
         await page.getByText("That didn't save. Try again.").waitFor()
         await page.locator(`#save-${COURSE}[aria-pressed=true][aria-disabled=false]`).waitFor()
         deepEqual(await listedIds(page), before)
+        deepEqual(await columnsOf(page), columns)
         deepEqual(state.saved, saved)
       }
     }
