@@ -438,6 +438,37 @@ export const CHECKS = {
     await button(page, 'Keep the subscription').click()
     await button(page, 'Cancel the subscription').waitFor()
   },
+  async 'subscription: the cancel question outlives a visit to the portal'(open) {
+    const { page, context, state } = await open('/account', subscriber)
+    const question = page.getByText('Cancel the subscription?'), paymentCalls = () => state.calls.filter((c) => c === 'GET /v1/billing/payments').length
+    await button(page, 'Receipt for 10 Dec 2026, on our payment provider’s page').waitFor()
+    equal(paymentCalls(), 1)
+    /** Goes to the portal and back, with the new answer held until the function it answers with is called. */
+    const visitPortal = async () => {
+      const [portal] = await Promise.all([context.waitForEvent('page'), button(page, 'Open your card and receipts on our payment provider’s page').click()])
+      await portal.close()
+      const release = await hold(page, '**/v1/billing/subscription')
+      // A headless page is never hidden, so it doesn't notice the return by itself.
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+      return release
+    }
+    // Still the same plan, with a later end, which shows when the new answer has arrived.
+    let release = await visitPortal()
+    await button(page, 'Cancel the subscription').click()
+    await question.waitFor()
+    state.subscription.currentPeriodEnd = '2027-02-20T12:00:00Z'
+    release()
+    await page.getByText(/stay open until 20\sFebruary/).waitFor()
+    await question.waitFor()
+    equal(paymentCalls(), 2)
+    // Cancelled in the portal: the question has nothing left to ask.
+    release = await visitPortal()
+    await question.waitFor()
+    Object.assign(state.subscription, { status: 'scheduled_cancel', cancelAtPeriodEnd: true, nextChargeAt: null })
+    release()
+    await button(page, 'Keep the subscription').waitFor()
+    equal(await question.count(), 0)
+  },
   async 'theme: switches, and is remembered'(open) {
     const { page } = await open('/', { motion: true })
     const before = await background(page)
