@@ -21,14 +21,14 @@ type CatalogParams = {
  *
  * `started` says whether the member is enrolled in a course. Without a member
  * it is undefined, and the status is always `all`. `saved` lists the courses
- * they saved, undefined without a list, and `savedPending` says that one may
- * still come, so a link to the saved courses holds until that's known.
+ * they saved, undefined without a list, and `savedPending` says whether to
+ * count on one that isn't in yet, given whether the URL asks for it, so a link to the saved courses holds.
  */
 export function useCatalogFilters(
   catalog: () => Catalog | undefined,
   started: () => ((c: Course) => boolean) | undefined,
   saved: () => string[] | undefined,
-  savedPending: () => boolean,
+  savedPending: (asked: boolean) => boolean,
 ) {
   const [params, setParams] = useSearchParams<CatalogParams>()
 
@@ -36,7 +36,7 @@ export function useCatalogFilters(
   const level = (): Level | undefined => LEVELS.find((l) => l.id === params.level)?.id
   // Memos, so that saving a course, which changes the list, goes no further than here.
   const hasSaved = createMemo(() => !!saved())
-  const canSave = createMemo(() => hasSaved() || savedPending())
+  const canSave = createMemo(() => hasSaved() || savedPending(params.status === 'saved'))
   const status = createMemo((): Status => {
     if (params.status === 'saved') return canSave() ? 'saved' : 'all'
     return started() && (params.status === 'started' || params.status === 'new') ? params.status : 'all'
@@ -81,7 +81,7 @@ export function useCatalogFilters(
     query,
     view,
     filtered,
-    /** Whether "Saved" is a choice, which it is until it's known that there is no list. */
+    /** Whether "Saved" is a choice: not before that's known, unless the URL asks for it. */
     canSave,
     /** The courses "Saved" lists before the other filters; undefined under another status, or until it's known. */
     kept,

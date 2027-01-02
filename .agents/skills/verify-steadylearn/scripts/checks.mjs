@@ -225,15 +225,14 @@ export const CHECKS = {
     await page.getByText("You haven't saved a course yet.").waitFor()
   },
   async 'save: a link to the filter holds while the page loads'(open) {
-    const { page, state } = await open('/catalog?status=saved', { ...saving, gates: { ...saving.gates }, saved: [COURSE] })
+    const { page, state } = await open('/catalog?status=saved', { ...saving, saved: [COURSE] })
     const waiting = async () => {
       await page.getByText('Loading courses…').waitFor()
       equal(await button(page, 'Saved').getAttribute('aria-pressed'), 'true')
     }
-    await page.clock.install()
     await page.clock.pauseAt(Date.now() + 1000) // so the wait for the flag doesn't run out
     for (const gate of [true, false]) {
-      state.gates.flag_course_bookmarking = gate
+      state.gates = { flag_course_bookmarking: gate }
       const catalog = await hold(page, '**/v1/catalog'), flags = await hold(page, '**/initialize*')
       await page.reload()
       await waiting()
@@ -245,6 +244,20 @@ export const CHECKS = {
       await link(page, new RegExp(TITLE)).waitFor()
       equal(await button(page, gate ? 'Saved' : 'All').getAttribute('aria-pressed'), 'true')
       equal(await link(page, /Storage engines/).count(), gate ? 0 : 1)
+      equal(await button(page, 'Saved').count(), gate ? 1 : 0)
+    }
+  },
+  async 'save: no Saved filter until the flag is known to be on'(open) {
+    const { page, state } = await open('/catalog', saving)
+    await page.clock.pauseAt(Date.now() + 1000)
+    for (const gate of [false, true]) {
+      state.gates = { flag_course_bookmarking: gate }
+      const flags = await hold(page, '**/initialize*')
+      await page.reload()
+      await link(page, new RegExp(TITLE)).waitFor()
+      equal(await button(page, 'Saved').count(), 0)
+      flags()
+      await page.waitForLoadState('networkidle') // not before the flag's answer is in
       equal(await button(page, 'Saved').count(), gate ? 1 : 0)
     }
   },

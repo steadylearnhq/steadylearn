@@ -62,7 +62,7 @@ export default function Catalog() {
     loaded,
     () => (user() ? (c) => enrollments().has(c.id) : undefined),
     saved,
-    () => savedPending(loaded()),
+    (asked) => savedPending(loaded(), asked),
   )
   // The saved courses also wait for the flag, and it isn't known before then that there are none.
   const listed = () => !!loaded() && (filters.status() !== 'saved' || !!filters.kept())

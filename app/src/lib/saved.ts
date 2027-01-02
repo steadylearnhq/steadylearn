@@ -55,10 +55,10 @@ export function savedIds(catalog: Pick<Catalog, 'saved' | 'enrollments'> | undef
   return [...since.map((c) => c.courseId), ...before].filter((id) => !started.has(id))
 }
 
-/** Whether `savedIds` may still get a list: the catalog, undefined until it's in, or the flag's value is on its way. */
-export function savedPending(catalog: Pick<Catalog, 'saved'> | undefined): boolean {
+/** Whether to count on a list `savedIds` doesn't have yet: with the flag on, or, if it was `asked` for, until the flag is known. */
+export function savedPending(catalog: Pick<Catalog, 'saved'> | undefined, asked: boolean): boolean {
   if (!user() || (catalog && !catalog.saved)) return false
-  return !statsigReady() || (!catalog && gate(GATE))
+  return statsigReady() ? !catalog && gate(GATE) : asked
 }
 
 /** Whether a change to the course is on its way to the API. */
