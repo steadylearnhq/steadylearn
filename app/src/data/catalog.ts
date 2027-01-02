@@ -59,6 +59,8 @@ export type Catalog = {
   courses: Course[]
   /** The member's own, sent only when they are signed in and have some. */
   enrollments?: Enrollment[]
+  /** The courses the member saved for later, newest first. Missing for a visitor, and from an API that doesn't know of it. */
+  saved?: string[]
 }
 
 /** The building blocks a lesson is assembled from. */

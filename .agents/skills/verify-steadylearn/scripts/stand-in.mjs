@@ -1,6 +1,6 @@
 // Answers for every service the app calls: the API, Cognito, Statsig and Creem.
-// It remembers enrolling, finished lessons, feedback and billing within one
-// open() call. Anything it has no answer for is reported as a problem.
+// It remembers enrolling, saved courses, finished lessons, feedback and billing
+// within one open() call. Anything it has no answer for is reported as a problem.
 import { COURSES, DOMAINS } from '../../../../app/src/data/catalog.ts'
 
 export const HOSTS = { api: 'http://api.test', auth: 'auth.test', pay: 'https://pay.test' }
@@ -47,10 +47,10 @@ function detail(c, enrollment) {
   }
 }
 
-/** What the services know, from open()'s options. `enrolled` is { courseId: lessons done }. */
-export function createState({ enrolled = {}, subscribed = false, gates = {}, fail = [] }) {
+/** What the services know, from open()'s options. `enrolled` is { courseId: lessons done }, `saved` null for an API without saving. */
+export function createState({ enrolled = {}, saved = [], subscribed = false, gates = {}, fail = [] }) {
   const done = new Map(Object.entries(enrolled).map(([course, n]) => [course, new Set(Array.from({ length: n }, (_, i) => `l${i + 1}`))]))
-  return { done, feedback: {}, subscription: subscribed ? { ...active } : null, gates, fail, calls: [], problems: [] }
+  return { done, saved, feedback: {}, subscription: subscribed ? { ...active } : null, gates, fail, calls: [], problems: [] }
 }
 
 /** The API's [status, body] for a call, or undefined when it has no such endpoint here. */
@@ -62,17 +62,24 @@ function api(state, method, path, body, member) {
     return { courseId: course, enrolledAt: '2026-12-20T00:00:00Z', lessonsDone: codes.size, progress, completedLessons: [...codes], feedback: state.feedback[course] }
   }
   const call = `${method} ${path}`
-  if (call === 'GET /v1/catalog') return [200, { domains: DOMAINS, courses, ...(member && state.done.size && { enrollments: [...state.done.keys()].map(enrollment) }) }]
+  if (call === 'GET /v1/catalog') return [200, { domains: DOMAINS, courses, ...(member && state.done.size && { enrollments: [...state.done.keys()].map(enrollment) }), ...(member && state.saved && { saved: state.saved }) }]
 
   const [, course, rest] = path.match(/^\/v1\/courses\/([^/]+)(.*)$/) ?? []
   const c = courses.find((c) => c.id === course)
   if (course && !c) return [404, { error: 'course not found' }]
   if (c && method === 'GET' && !rest) return [200, detail(c, enrollment(course))]
   if (!member) return [401, { error: 'unauthorized' }]
+  if (c && state.saved && rest === '/saved') {
+    if (method === 'PUT' && state.done.has(course)) return [409, { error: 'course already started' }]
+    if (method === 'DELETE') state.saved = state.saved.filter((s) => s !== course)
+    else if (!state.saved.includes(course)) state.saved = [course, ...state.saved]
+    return [204]
+  }
   const paid = c?.isFree || state.subscription?.entitled
   if (c && !paid) return [402, { error: 'subscription required' }]
   if (c && method === 'PUT' && rest === '/enrollment') {
     if (!state.done.has(course)) state.done.set(course, new Set())
+    state.saved &&= state.saved.filter((s) => s !== course)
     return [200, enrollment(course)]
   }
   if (c && method === 'PUT' && rest === '/feedback') return (state.feedback[course] = body), [200, enrollment(course)]

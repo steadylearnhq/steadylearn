@@ -93,7 +93,7 @@
   width: 100%;
 }
 
-.watch {
+.second {
   gap: 10px;
   padding: 0 12px;
 }
@@ -358,7 +358,7 @@
     flex-basis: 244px;
   }
 
-  .watch {
+  .second {
     font-size: 16px;
   }
 
@@ -392,7 +392,7 @@
     text-wrap: pretty;
   }
 
-  .watch {
+  .second {
     font-size: 18px;
   }
 

@@ -59,8 +59,9 @@ export async function start() {
 
   /**
    * Opens `path` in a fresh browser profile. Options: member, enrolled
-   * ({ courseId: lessons done }), subscribed, gates ({ name: true }), fail
-   * (calls answered with a 500, such as 'GET /v1/catalog'), theme, width,
+   * ({ courseId: lessons done }), saved ([courseId], or null for an API that
+   * doesn't send the field), subscribed, gates ({ name: true }), fail (calls
+   * answered with a 500, such as 'GET /v1/catalog'), theme, width,
    * height, cookies (false shows the cookie sheet), motion.
    * `state.calls` lists the API calls made, `state.problems` what went wrong.
    */

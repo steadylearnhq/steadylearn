@@ -3,6 +3,8 @@ import CookieBanner from './components/CookieBanner'
 import Footer from './components/Footer'
 import Header from './components/Header'
 import { GuestOnArrival, GuestOnly, RequireAuth } from './components/RouteGuards'
+import Toast from './components/Toast'
+import { saveFailure } from './lib/saved'
 import Account from './pages/account/Account'
 import Auth from './pages/auth/Auth'
 import ExternalAuth from './pages/auth/ExternalAuth'
@@ -22,6 +24,7 @@ function Layout(props: RouteSectionProps) {
       <Header />
       {props.children}
       <Footer />
+      <Toast message={saveFailure()} />
     </div>
   )
 }

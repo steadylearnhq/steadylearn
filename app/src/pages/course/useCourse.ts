@@ -7,6 +7,7 @@ import { canTake, CHECKOUT_HREF, loadBilling } from '../../lib/billing'
 import { enrollmentChanges, fetchCatalog, fetchCourse } from '../../lib/catalog'
 import { enroll, leaveFeedback, setLessonDone, type CourseEnrollment, type Feedback } from '../../lib/enrollments'
 import { lessonHref } from '../../lib/lessons'
+import { savedIds } from '../../lib/saved'
 import { gate, track } from '../../lib/statsig'
 
 /**
@@ -241,6 +242,9 @@ export function useCourse(id: () => string) {
   /** The trailer, for anyone not enrolled, while the course_previews gate is on. */
   const trailer = () => (!enrolled() && gate('course_previews') ? loaded()?.trailer : undefined)
 
+  /** The member's saved courses, none while the catalog loads; undefined once enrolled, and when saving isn't offered. */
+  const savedCourses = () => (enrolled() ? undefined : savedIds(catalog.loading ? { saved: [] } : listed()))
+
   const findCourse = (courseId: string) => listed()?.courses.find((c) => c.id === courseId)
   /** Courses that make this one easier; one the catalog doesn't list is left out. */
   const prerequisites = () =>
@@ -315,6 +319,8 @@ export function useCourse(id: () => string) {
     failure,
     sendFeedback,
     trailer,
+    savedCourses,
+    catalogLoading: () => catalog.loading,
     prerequisites,
     followUps,
     courseCount,
