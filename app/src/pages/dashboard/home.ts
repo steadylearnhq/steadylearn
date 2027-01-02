@@ -22,8 +22,8 @@ export type Home = {
   also: { mine: MyCourse; locked: boolean }[]
   /** There is a lesson they can do now. */
   open: boolean
-  /** Up to five courses to start, as many as the widest window shows, from different domains where there are enough. */
-  picks: Course[]
+  /** The courses to suggest starting: those that need a subscription if there are any, or else all but the next step. */
+  rest: Course[]
   /** Courses they haven't started that need a subscription; 0 with one, or while that isn't known. */
   locked: number
   /** Right answers out of 10 when sure, 0 without a score. */
@@ -48,12 +48,26 @@ export async function loadHome(): Promise<HomeData> {
   return { catalog, mine }
 }
 
-const PICKS = 5
+// As many as the widest window shows in a row.
+const ROW = 5
 
 /** The first courses of each domain in turn, in catalog order, then the rest if the domains run out. */
 function pick(courses: Course[]): Course[] {
   const firsts = courses.filter((c, i) => courses.findIndex((o) => o.domain === c.domain) === i)
-  return [...firsts, ...courses.filter((c) => !firsts.includes(c))].slice(0, PICKS)
+  return [...firsts, ...courses.filter((c) => !firsts.includes(c))].slice(0, ROW)
+}
+
+/**
+ * The rows of courses to start: the saved ones, by their ids, and up to five of
+ * the `rest`, from different domains where there are enough. A saved course
+ * isn't suggested too. Apart from `homeOf`, so the page isn't redrawn when the
+ * saved ones come in later than the rest.
+ */
+export function toStart({ catalog }: HomeData, rest: Course[], savedIds: string[] = []) {
+  const courses = new Map(catalog.courses.map((c) => [c.id, c]))
+  const saved = savedIds.flatMap((id) => courses.get(id) ?? [])
+  const others = rest.filter((c) => !saved.includes(c))
+  return { saved: saved.slice(0, ROW), others: others.length, picks: pick(others) }
 }
 
 /** The page for a member with these courses. `entitled` is whether a subscription gives them access; undefined when that isn't known. */
@@ -85,7 +99,7 @@ export function homeOf({ catalog, mine }: HomeData, entitled: boolean | undefine
     also: going.filter((s) => s !== lead),
     open: next.kind === 'start' || (next.kind === 'continue' && !next.locked),
     // Without a subscription these sit under "with a subscription", so a free course isn't among them.
-    picks: pick(locked.length ? locked : unstarted.filter((c) => next.kind !== 'start' || c !== next.course)),
+    rest: locked.length ? locked : unstarted.filter((c) => next.kind !== 'start' || c !== next.course),
     locked: locked.length,
     calibration: mine.some((m) => m.enrollment.lessonsDone > 0) ? CALIBRATION : 0,
   }

@@ -15,11 +15,12 @@ import { enroll } from '../../lib/enrollments'
 import { followEnrollments } from '../../lib/follow'
 import { lessonHref } from '../../lib/lessons'
 import type { MyCourse } from '../../lib/myCourses'
+import { savedIds } from '../../lib/saved'
 import { track } from '../../lib/statsig'
 import { streak } from '../../lib/streak'
 import { animalVars, subject } from '../../lib/subject'
 import { usePageTitle } from '../../lib/title'
-import { homeOf, loadHome, streakWeek, type Home, type NextStep } from './home'
+import { homeOf, loadHome, streakWeek, toStart, type Home, type NextStep } from './home'
 import styles from './Dashboard.module.css'
 
 const courseHref = (id: string) => `/courses/${encodeURIComponent(id)}`
@@ -52,6 +53,7 @@ export default function Dashboard() {
   // Apart from `home`, which would otherwise redraw the page each time billing is read again with the same answer.
   const entitled = createMemo(() => billing() && subscribed())
   const home = createMemo(() => (data.state === 'ready' ? homeOf(data(), entitled()) : undefined))
+  const rows = createMemo(() => (data.state === 'ready' ? toStart(data(), home()!.rest, savedIds(data().catalog)) : undefined))
 
   // The error stays up while it's tried again, so the button keeps its place and its focus.
   const retry = async () => {
@@ -105,19 +107,13 @@ export default function Dashboard() {
                 </ul>
               </Show>
 
-              <Show when={h().picks.length}>
-                <div class={styles.sectionHead}>
-                  <h2 class={styles.sectionTitle}>
-                    {h().locked ? `${h().locked} more ${h().locked === 1 ? 'course' : 'courses'} with a subscription` : 'Start something new'}
-                  </h2>
-                  <Button variant="soft" size="sm" href={h().locked ? '/pricing' : '/catalog'}>
-                    {h().locked ? 'See pricing' : 'See all courses'}
-                  </Button>
-                </div>
-                <ul class={styles.picks}>
-                  <For each={h().picks}>{(c) => <Pick {...c} />}</For>
-                </ul>
-              </Show>
+              <ToStart title="Saved for later" courses={rows()?.saved} href="/catalog?status=saved" link="See all saved" />
+              <ToStart
+                title={h().locked ? `${rows()?.others} more ${rows()?.others === 1 ? 'course' : 'courses'} with a subscription` : 'Start something new'}
+                courses={rows()?.picks}
+                href={h().locked ? '/pricing' : '/catalog'}
+                link={h().locked ? 'See pricing' : 'See all courses'}
+              />
             </>
           )}
         </Match>
@@ -395,6 +391,23 @@ function Started(props: Home['also'][number]) {
         </div>
       </Show>
     </li>
+  )
+}
+
+/** A titled row of courses to start, with a link to where there are more. Nothing without courses. */
+function ToStart(props: { title: string; courses: Course[] | undefined; href: string; link: string }) {
+  return (
+    <Show when={props.courses?.length}>
+      <div class={styles.sectionHead}>
+        <h2 class={styles.sectionTitle}>{props.title}</h2>
+        <Button variant="soft" size="sm" href={props.href}>
+          {props.link}
+        </Button>
+      </div>
+      <ul class={styles.picks}>
+        <For each={props.courses}>{(c) => <Pick {...c} />}</For>
+      </ul>
+    </Show>
   )
 }
 
