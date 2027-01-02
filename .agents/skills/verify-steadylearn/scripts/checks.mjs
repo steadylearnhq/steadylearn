@@ -9,6 +9,7 @@ const subscriber = { member: true, subscribed: true }
 const taking = (n) => ({ ...subscriber, enrolled: { [COURSE]: n } })
 const saving = { member: true, gates: { flag_course_bookmarking: true } }
 const listed = { ...saving, saved: [COURSE], enrolled: { estimation: 2 } }
+const several = [COURSE, 'storage-engines', 'tail-latency-queueing', 'estimation']
 const at = (page, path) => page.waitForURL((url) => url.pathname + url.search === path)
 const h1 = (page, name) => page.getByRole('heading', { level: 1, name }).waitFor()
 const link = (page, name) => page.getByRole('main').getByRole('link', { name, exact: typeof name === 'string' }).first()
@@ -187,6 +188,105 @@ export const CHECKS = {
       await at(page, path)
     }
   },
+  async 'save: the Saved filter, and a course taken off it'(open) {
+    const saved = ['gone', 'storage-engines', 'crdts-local-first', COURSE, 'distributed-transactions', 'clocks-time-ordering', 'failure-detection-gossip']
+    for (const view of ['', '&view=cards']) {
+      const { page, state } = await open(`/catalog${view && '?view=cards'}`, { ...saving, saved, width: 390, height: 844 })
+      const options = page.getByRole('group', { name: 'Show', exact: true }).getByRole('button')
+      const count = (n) => page.getByText(`${n} courses`, { exact: true }).waitFor()
+      await saveButton(page).waitFor()
+      deepEqual(await options.allTextContents(), ['All', 'Saved', 'Started', 'Not started'])
+      await button(page, 'Saved').click()
+      await count(6) // all in sight, without the id the catalog doesn't have
+      equal(await page.locator('main li').count(), 6)
+      const row = await link(page, new RegExp(TITLE)).elementHandle()
+      await saveButton(page).evaluate((b) => b.scrollIntoView({ block: 'start' }))
+      await saveButton(page).focus()
+      const scrolled = await page.evaluate(() => scrollY)
+      ok(scrolled > 0)
+      for (const on of [false, true, false]) {
+        await page.keyboard.press('Enter')
+        await page.locator(`#save-${COURSE}[aria-pressed=${on}][aria-disabled=false]`).waitFor()
+        equal(state.saved.includes(COURSE), on)
+        ok(await row.evaluate((a) => a.isConnected))
+        ok(await saveButton(page).evaluate((b) => b === document.activeElement))
+        equal(await page.evaluate(() => scrollY), scrolled)
+      }
+      await button(page, 'All').click()
+      await button(page, 'Saved').click()
+      await count(5)
+      equal(await saveButton(page).count(), 0)
+      await page.getByRole('searchbox').fill('storage engines')
+      await link(page, /Storage engines/).waitFor()
+      await page.getByRole('searchbox').fill('nothing like it')
+      await page.getByText('No course matches that.').waitFor()
+    }
+    const { page } = await open('/catalog?status=saved', { ...saving, saved: ['gone'] })
+    await page.getByText("You haven't saved a course yet.").waitFor()
+  },
+  async 'save: a link to the filter holds while the page loads'(open) {
+    const { page, state } = await open('/catalog?status=saved', { ...saving, gates: { ...saving.gates }, saved: [COURSE] })
+    const waiting = async () => {
+      await page.getByText('Loading courses…').waitFor()
+      equal(await button(page, 'Saved').getAttribute('aria-pressed'), 'true')
+    }
+    await page.clock.install()
+    await page.clock.pauseAt(Date.now() + 1000) // so the wait for the flag doesn't run out
+    for (const gate of [true, false]) {
+      state.gates.flag_course_bookmarking = gate
+      const catalog = await hold(page, '**/v1/catalog'), flags = await hold(page, '**/initialize*')
+      await page.reload()
+      await waiting()
+      const answered = page.waitForResponse('**/v1/catalog')
+      catalog()
+      await (await answered).finished()
+      await waiting()
+      flags()
+      await link(page, new RegExp(TITLE)).waitFor()
+      equal(await button(page, gate ? 'Saved' : 'All').getAttribute('aria-pressed'), 'true')
+      equal(await link(page, /Storage engines/).count(), gate ? 0 : 1)
+      equal(await button(page, 'Saved').count(), gate ? 1 : 0)
+    }
+  },
+  async 'save: on the dashboard, until it is started'(open) {
+    const { page, state } = await open('/dashboard', { ...saving, subscribed: true, saved: ['gone', COURSE, 'estimation'] })
+    const row = (name) => page.locator('main ul').filter({ has: page.locator('a') }).nth(name === 'saved' ? 0 : 1).getByRole('link')
+    await page.getByRole('heading', { name: 'Saved for later' }).waitFor()
+    await page.getByRole('heading', { level: 2, name: /^Estimation/ }).waitFor() // the next step, still listed
+    equal(await row('saved').count(), 2)
+    await row('saved').first().getByText(TITLE).waitFor()
+    equal(await row('picks').filter({ hasText: TITLE }).count(), 0)
+    await link(page, 'See all saved').click()
+    await at(page, '/catalog?status=saved')
+    await page.getByText('2 courses', { exact: true }).waitFor()
+    await link(page, new RegExp(TITLE)).click()
+    await button(page, 'Start the course').click()
+    await at(page, `${PAGE}/lessons/l1/1`)
+    deepEqual(state.saved, ['gone', 'estimation'])
+    await page.goBack()
+    await link(page, 'Continue').waitFor()
+    await link(page, 'Back').click()
+    await at(page, '/catalog?status=saved')
+    await page.getByText('1 course', { exact: true }).waitFor()
+    await page.goto(new URL('/dashboard', page.url()).href)
+    await page.getByRole('heading', { name: 'Saved for later' }).waitFor()
+    equal(await row('saved').count(), 1)
+  },
+  async 'save: nothing to find without a list'(open) {
+    for (const options of [{ member: true, saved: [COURSE] }, { ...saving, saved: null }]) {
+      const { page } = await open('/catalog?status=saved', options)
+      await page.waitForLoadState('networkidle')
+      await link(page, /Storage engines/).waitFor()
+      deepEqual(await page.getByRole('group', { name: 'Show', exact: true }).getByRole('button').allTextContents(), ['All', 'Started', 'Not started'])
+      equal(await button(page, 'All').getAttribute('aria-pressed'), 'true')
+    }
+    for (const options of [{ member: true, saved: [COURSE] }, { ...saving, saved: null }, saving, { ...saving, saved: ['gone'] }]) {
+      const { page } = await open('/dashboard', options)
+      await page.waitForLoadState('networkidle')
+      await link(page, new RegExp(TITLE)).waitFor() // among the picks, as it isn't saved
+      equal(await page.getByText('Saved for later').count(), 0)
+    }
+  },
   async 'save: only for a member who can, with the gate on'(open) {
     const { gates } = saving
     for (const options of [{ member: true }, { gates }, { ...taking(2), gates }, { ...saving, saved: null }]) {
@@ -297,6 +397,7 @@ export const PAGES = {
   'catalog-saving': ['/catalog', listed],
   'catalog-saving-cards': ['/catalog?view=cards', listed],
   'catalog-saving-subject': ['/catalog?domain=dist', listed],
+  'catalog-saved': ['/catalog?status=saved', { ...saving, saved: several }],
   'catalog-error': ['/catalog', { fail: ['GET /v1/catalog'] }],
   course: [PAGE, { gates: { course_previews: true } }],
   'course-saved': [PAGE, { ...saving, saved: [COURSE], gates: { ...saving.gates, course_previews: true } }],
@@ -307,6 +408,7 @@ export const PAGES = {
   'lesson-review': [`${PAGE}/lessons/l2/4`, taking(1)],
   'lesson-locked': [`${PAGE}/lessons/l2`, { member: true }],
   dashboard: ['/dashboard', taking(4)],
+  'dashboard-saved': ['/dashboard', { ...saving, saved: several }],
   'dashboard-new': ['/dashboard', { member: true }],
   account: ['/account', subscriber],
   'account-free': ['/account', { member: true }],
