@@ -40,8 +40,9 @@ export default function SaveButton(props: SaveButtonProps) {
       aria-label={props.title ? `Save ${props.title} for later` : undefined}
       aria-pressed={props.saved}
       aria-disabled={inactive()}
-      onClick={() => !inactive() && save()}
-      // Holding Enter would otherwise go on to take off each course that focus moves to.
+      // When a course goes, the next one's button takes the focus and may land under the pointer, so
+      // the rest of a double-click, or of holding Enter, would take that one off too.
+      onClick={(e: MouseEvent) => e.detail < 2 && !inactive() && save()}
       onKeyDown={(e: KeyboardEvent) => e.repeat && e.key === 'Enter' && e.preventDefault()}
     >
       <svg class={styles.icon} width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
