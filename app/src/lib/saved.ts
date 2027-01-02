@@ -3,7 +3,7 @@ import type { Catalog } from '../data/catalog'
 import { ApiError, apiDelete, apiPut } from './api'
 import { accessToken, user } from './auth'
 import { forgetEnrollment } from './catalog'
-import { gate, track } from './statsig'
+import { gate, statsigReady, track } from './statsig'
 
 // The courses a member saved for later. The catalog owns the list; this keeps
 // only what the member clicked since the page loaded, which wins over the
@@ -13,6 +13,7 @@ import { gate, track } from './statsig'
 /** What a course was last set to. `at` counts clicks, so the latest sorts first. */
 type Click = { courseId: string; on: boolean; at: number; sending: boolean }
 
+const GATE = 'flag_course_bookmarking'
 const MESSAGE_MS = 2600
 
 const [clicks, setClicks] = createSignal<ReadonlyMap<string, Click>>(new Map())
@@ -46,12 +47,18 @@ function tellFailure(message: string | undefined) {
  */
 export function savedIds(catalog: Pick<Catalog, 'saved' | 'enrollments'> | undefined): string[] | undefined {
   const member = user()?.id
-  if (!member || !catalog?.saved || !gate('flag_course_bookmarking')) return undefined
+  if (!member || !catalog?.saved || !gate(GATE)) return undefined
   const mine = [...clicks()].filter(([key, c]) => key === keyOf(member, c.courseId)).map(([, c]) => c)
   const since = mine.filter((c) => c.on).sort((a, b) => b.at - a.at)
   const before = catalog.saved.filter((id) => !mine.some((c) => c.courseId === id))
   const started = new Set(catalog.enrollments?.map((e) => e.courseId))
   return [...since.map((c) => c.courseId), ...before].filter((id) => !started.has(id))
+}
+
+/** Whether to count on a list `savedIds` doesn't have yet: with the flag on, or, if it was `asked` for, until the flag is known. */
+export function savedPending(catalog: Pick<Catalog, 'saved'> | undefined, asked: boolean): boolean {
+  if (!user() || (catalog && !catalog.saved)) return false
+  return statsigReady() ? !catalog && gate(GATE) : asked
 }
 
 /** Whether a change to the course is on its way to the API. */

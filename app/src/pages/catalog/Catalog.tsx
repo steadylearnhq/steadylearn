@@ -9,17 +9,26 @@ import { billing, loadBilling, subscribed } from '../../lib/billing'
 import { fetchCatalog } from '../../lib/catalog'
 import { followEnrollments } from '../../lib/follow'
 import { useMedia } from '../../lib/media'
-import { savedIds } from '../../lib/saved'
+import { savedIds, savedPending } from '../../lib/saved'
 import { subject } from '../../lib/subject'
 import { usePageTitle } from '../../lib/title'
 import { bySubject, intoColumns, mixed } from './arrange'
 import CourseCard from './CourseCard'
-import { useCatalogFilters } from './filters'
+import { useCatalogFilters, type Status } from './filters'
 import { CardsIcon, Cross, SearchIcon, SubjectsIcon } from './icons'
 import LevelPicker from './LevelPicker'
 import { isOpened, toggleOpened } from './opened'
 import SubjectPanel from './SubjectPanel'
 import styles from './Catalog.module.css'
+
+// Made once, since Segmented tells its buttons apart by these objects.
+const STATUSES: { value: Status; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'saved', label: 'Saved' },
+  { value: 'started', label: 'Started' },
+  { value: 'new', label: 'Not started' },
+]
+const WITHOUT_SAVED = STATUSES.filter((s) => s.value !== 'saved')
 
 /**
  * Every course, by subject or as cards. A course once opened over this page, at
@@ -40,8 +49,8 @@ export default function Catalog() {
   const enrollments = createMemo(() => new Map((user() && loaded()?.enrollments)?.map((e) => [e.courseId, e])))
   const enrollmentOf = (id: string) => enrollments().get(id)
   const saved = createMemo(() => savedIds(loaded()))
-  // Undefined when it can't be saved; a started course shows its progress instead. Nothing that
-  // filters or groups the courses may read this, or a click would rebuild the list.
+  // Undefined when it can't be saved; a started course shows its progress instead. What filters
+  // or groups the courses may not follow this, or a click would rebuild the list: "Saved" reads it once, when opened.
   const savedOf = (id: string) => (enrollmentOf(id) ? undefined : saved()?.includes(id))
   // The free course says so to anyone without a subscription, and not before a member's plan is known.
   createEffect(() => {
@@ -49,7 +58,14 @@ export default function Catalog() {
   })
   const showFree = (c: Course) => c.isFree && (!user() || (!!billing() && !subscribed()))
   const going = (c: Course) => (enrollmentOf(c.id)?.progress ?? 100) < 100
-  const filters = useCatalogFilters(loaded, () => (user() ? (c) => enrollments().has(c.id) : undefined))
+  const filters = useCatalogFilters(
+    loaded,
+    () => (user() ? (c) => enrollments().has(c.id) : undefined),
+    saved,
+    (asked) => savedPending(loaded(), asked),
+  )
+  // The saved courses also wait for the flag, and it isn't known before then that there are none.
+  const listed = () => !!loaded() && (filters.status() !== 'saved' || !!filters.kept())
   // The header's wordmark takes the colour of the subject picked.
   useAccent(() => filters.domain()?.id)
 
@@ -59,18 +75,19 @@ export default function Catalog() {
   const huge = useMedia('(min-width: 2240px)')
   const groups = createMemo(() => bySubject(loaded()?.domains ?? [], filters.filtered(), going))
   const alone = () => groups().length === 1
-  // Started courses are all in sight, so a finished one is never behind "Show more".
-  const folding = () => !alone() && filters.status() !== 'started'
+  // Saved and started courses are all in sight, so a finished one is never behind "Show more".
+  const folding = () => !alone() && filters.status() !== 'saved' && filters.status() !== 'started'
   const columns = createMemo(() => (wide() && !alone() ? intoColumns(groups(), folding(), huge() ? 4 : large() ? 3 : 2) : [groups()]))
   const cards = createMemo(() => mixed(groups()))
   // The first card takes two columns when that leaves no gap in the last row.
   const across = () => (huge() ? 5 : large() ? 4 : roomy() ? 3 : 2)
   const lead = () => wide() && !alone() && cards().length % across() === across() - 1
 
-  const nothing = () =>
-    filters.status() === 'started' && enrollments().size === 0
-      ? "You haven't started a course yet."
-      : 'No course matches that.'
+  const nothing = () => {
+    if (filters.kept()?.size === 0) return "You haven't saved a course yet."
+    if (filters.status() === 'started' && enrollments().size === 0) return "You haven't started a course yet."
+    return 'No course matches that.'
+  }
 
   return (
     <Show
@@ -80,19 +97,15 @@ export default function Catalog() {
           <h1 class={styles.title}>Courses</h1>
           {/* Nothing until the stored session is read, so the filters don't move when it turns out to be a member's. */}
           <Show when={authReady()}>
-            <div class={styles.filters}>
+            <div class={styles.filters} classList={{ [styles.withSaved]: filters.canSave() }}>
               <Show when={user()}>
                 <div class={styles.status}>
                   <Segmented
-                    label="Progress"
+                    label="Show"
                     hideLabel
                     value={filters.status()}
                     onChange={filters.setStatus}
-                    options={[
-                      { value: 'all', label: 'All' },
-                      { value: 'started', label: 'Started' },
-                      { value: 'new', label: 'Not started' },
-                    ]}
+                    options={filters.canSave() ? STATUSES : WITHOUT_SAVED}
                   />
                 </div>
               </Show>
@@ -138,7 +151,7 @@ export default function Catalog() {
             </div>
 
             <span class="visually-hidden" aria-live="polite">
-              <Show when={loaded()}>{plural(filters.filtered().length, 'course')}</Show>
+              <Show when={listed()}>{plural(filters.filtered().length, 'course')}</Show>
             </span>
 
             <Switch>
@@ -150,7 +163,7 @@ export default function Catalog() {
                   </Button>
                 </div>
               </Match>
-              <Match when={!loaded()}>
+              <Match when={!listed()}>
                 <p class={styles.message} aria-busy="true">
                   Loading courses…
                 </p>
