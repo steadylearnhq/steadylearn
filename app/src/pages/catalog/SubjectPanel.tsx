@@ -13,6 +13,8 @@ type SubjectPanelProps = {
   enrollmentOf: (courseId: string) => Enrollment | undefined
   /** Whether a course should say that it's free. */
   showFree: (course: Course) => boolean
+  /** Whether a course is saved for later, or undefined when it can't be. */
+  savedOf: (courseId: string) => boolean | undefined
   /** Keeps a long list behind "Show more". */
   folding: boolean
   open: boolean
@@ -36,7 +38,12 @@ export default function SubjectPanel(props: SubjectPanelProps) {
         <For each={shown()}>
           {(course) => (
             <li>
-              <CourseRow course={course} enrollment={props.enrollmentOf(course.id)} free={props.showFree(course)} />
+              <CourseRow
+                course={course}
+                enrollment={props.enrollmentOf(course.id)}
+                free={props.showFree(course)}
+                saved={props.savedOf(course.id)}
+              />
             </li>
           )}
         </For>

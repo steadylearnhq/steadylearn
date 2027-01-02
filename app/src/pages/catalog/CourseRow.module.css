@@ -1,3 +1,9 @@
+/* The link, and the button that saves the course over its end. */
+.item {
+  position: relative;
+  height: 100%;
+}
+
 .row {
   composes: pressable from '../../components/panel.module.css';
   display: flex;
@@ -10,11 +16,21 @@
   background: var(--page);
 }
 
+.savable {
+  padding-right: 64px;
+}
+
+.save {
+  position: absolute;
+  top: calc(50% - 22px);
+  right: 10px;
+}
+
 .picture {
   transition: transform 0.2s steps(2);
 }
 
-.row:hover .picture {
+.item:hover .picture {
   transform: translateY(-4px);
 }
 

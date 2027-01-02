@@ -10,6 +10,16 @@
   fill: currentColor;
 }
 
+.iconOnly {
+  width: 44px;
+  padding: 0;
+}
+
+/* Over whatever colour the card or row has. */
+.iconOnly:hover {
+  background: var(--chover);
+}
+
 .waiting {
   opacity: 0.6;
   pointer-events: none;

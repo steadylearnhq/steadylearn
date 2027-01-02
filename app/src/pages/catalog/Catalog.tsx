@@ -9,6 +9,7 @@ import { billing, loadBilling, subscribed } from '../../lib/billing'
 import { fetchCatalog } from '../../lib/catalog'
 import { followEnrollments } from '../../lib/follow'
 import { useMedia } from '../../lib/media'
+import { savedIds } from '../../lib/saved'
 import { subject } from '../../lib/subject'
 import { usePageTitle } from '../../lib/title'
 import { bySubject, intoColumns, mixed } from './arrange'
@@ -38,6 +39,10 @@ export default function Catalog() {
 
   const enrollments = createMemo(() => new Map((user() && loaded()?.enrollments)?.map((e) => [e.courseId, e])))
   const enrollmentOf = (id: string) => enrollments().get(id)
+  const saved = createMemo(() => savedIds(loaded()))
+  // Undefined when it can't be saved; a started course shows its progress instead. Nothing that
+  // filters or groups the courses may read this, or a click would rebuild the list.
+  const savedOf = (id: string) => (enrollmentOf(id) ? undefined : saved()?.includes(id))
   // The free course says so to anyone without a subscription, and not before a member's plan is known.
   createEffect(() => {
     if (user()) void loadBilling().catch(() => {})
@@ -161,7 +166,13 @@ export default function Catalog() {
                   <For each={cards()}>
                     {(course, i) => (
                       <li classList={{ [styles.lead]: lead() && i() === 0 }}>
-                        <CourseCard course={course} enrollment={enrollmentOf(course.id)} free={showFree(course)} lead={lead() && i() === 0} />
+                        <CourseCard
+                          course={course}
+                          enrollment={enrollmentOf(course.id)}
+                          free={showFree(course)}
+                          lead={lead() && i() === 0}
+                          saved={savedOf(course.id)}
+                        />
                       </li>
                     )}
                   </For>
@@ -178,6 +189,7 @@ export default function Catalog() {
                               group={group}
                               enrollmentOf={enrollmentOf}
                               showFree={showFree}
+                              savedOf={savedOf}
                               folding={folding()}
                               open={isOpened(group.domain.id)}
                               onToggle={() => toggleOpened(group.domain.id)}
