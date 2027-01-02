@@ -5,7 +5,7 @@ import PixelArt from '../../components/pixel/PixelArt'
 import Tick from '../../components/Tick'
 import { DOMAINS, plural } from '../../data/catalog'
 import { authReady, user } from '../../lib/auth'
-import { billing, CHECKOUT_HREF, loadBilling, SUBSCRIBE_HREF } from '../../lib/billing'
+import { billing, CHECKOUT_HREF, hasSubscription, loadBilling, SUBSCRIBE_HREF } from '../../lib/billing'
 import { subject } from '../../lib/subject'
 import { usePageTitle } from '../../lib/title'
 import { FREE_COURSE, PRICE, SUBSCRIPTION_FEATURES, VAT } from '../subscription/plans'
@@ -21,9 +21,6 @@ const FREE_FEATURES = [
 
 // The design's three; the review before payment adds cancelling.
 const PAID_FEATURES = SUBSCRIPTION_FEATURES.slice(0, 3).map((f) => f.label)
-
-/** A subscription in one of these still stands when it gives no access: it is fixed or resumed, not bought again. */
-const ON_HOLD = ['past_due', 'unpaid', 'paused']
 
 type Plan = 'free' | 'subscription'
 
@@ -44,10 +41,8 @@ export default function Pricing() {
 
   /** The member's plan; undefined for a visitor, and until it has loaded. */
   const plan = (): Plan | undefined => {
-    const state = billing()
-    if (!state) return undefined
-    const sub = state.subscription
-    return sub && (sub.entitled || ON_HOLD.includes(sub.status)) ? 'subscription' : 'free'
+    if (!billing()) return undefined
+    return hasSubscription() ? 'subscription' : 'free'
   }
 
   return (
